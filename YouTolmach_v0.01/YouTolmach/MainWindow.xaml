@@ -1,0 +1,83 @@
+﻿<Window x:Class="YouTolmach.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="YouTolmach v0.01" Height="720" Width="1060"
+        MinHeight="620" MinWidth="900" WindowStartupLocation="CenterScreen"
+        Background="#17191E" Foreground="#F1F3F7">
+  <Grid Margin="24">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+      <RowDefinition Height="Auto"/><RowDefinition Height="*"/>
+      <RowDefinition Height="Auto"/>
+    </Grid.RowDefinitions>
+    <DockPanel Grid.Row="0" Margin="0,0,0,22">
+      <StackPanel>
+        <TextBlock Text="YouTolmach" FontSize="30" FontWeight="SemiBold"/>
+        <TextBlock Text="YouTube video translator · v0.01" Foreground="#9BA3B4" Margin="1,3,0,0"/>
+      </StackPanel>
+      <TextBlock DockPanel.Dock="Right" Text="PORTABLE · WINDOWS x64" Foreground="#8E9AAF"
+                 VerticalAlignment="Center" HorizontalAlignment="Right"/>
+    </DockPanel>
+
+    <Border Grid.Row="1" Background="#222630" CornerRadius="10" Padding="16" Margin="0,0,0,14">
+      <StackPanel>
+        <TextBlock Text="Ссылка на YouTube" FontWeight="SemiBold" Margin="0,0,0,8"/>
+        <TextBox x:Name="UrlBox" Height="38" FontSize="14" Padding="9,7"
+                 Background="#151820" Foreground="White" BorderBrush="#414958"
+                 VerticalContentAlignment="Center" Text=""/>
+      </StackPanel>
+    </Border>
+
+    <Border Grid.Row="2" Background="#222630" CornerRadius="10" Padding="16" Margin="0,0,0,14">
+      <Grid>
+        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+        <StackPanel Grid.Column="0" Margin="0,0,12,0">
+          <TextBlock Text="Язык оригинала" Foreground="#AAB2C0" Margin="0,0,0,6"/>
+          <ComboBox x:Name="SourceLanguage" Height="34" SelectedIndex="0">
+            <ComboBoxItem Content="Автоопределение"/><ComboBoxItem Content="Английский"/>
+            <ComboBoxItem Content="Русский"/><ComboBoxItem Content="Немецкий"/>
+            <ComboBoxItem Content="Французский"/><ComboBoxItem Content="Испанский"/>
+          </ComboBox>
+        </StackPanel>
+        <StackPanel Grid.Column="1" Margin="6,0">
+          <TextBlock Text="Язык перевода" Foreground="#AAB2C0" Margin="0,0,0,6"/>
+          <ComboBox x:Name="TargetLanguage" Height="34" SelectedIndex="0">
+            <ComboBoxItem Content="Русский"/><ComboBoxItem Content="Английский"/>
+            <ComboBoxItem Content="Немецкий"/><ComboBoxItem Content="Французский"/>
+            <ComboBoxItem Content="Испанский"/>
+          </ComboBox>
+        </StackPanel>
+        <StackPanel Grid.Column="2" Margin="12,0,0,0">
+          <TextBlock Text="Формат результата" Foreground="#AAB2C0" Margin="0,0,0,6"/>
+          <ComboBox x:Name="ContainerBox" Height="34" SelectedIndex="0">
+            <ComboBoxItem Content="MKV — несколько аудиодорожек"/>
+            <ComboBoxItem Content="MP4 — совместимый экспорт"/>
+          </ComboBox>
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <Border Grid.Row="3" Background="#222630" CornerRadius="10" Padding="16">
+      <DockPanel LastChildFill="True">
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,12">
+          <Button x:Name="InfoButton" Content="Проверить видео" Click="InfoButton_Click"/>
+          <Button x:Name="DownloadButton" Content="Загрузить исходник" Click="DownloadButton_Click"/>
+          <Button x:Name="ToolsButton" Content="Проверить инструменты" Click="ToolsButton_Click"/>
+        </StackPanel>
+        <StackPanel>
+          <TextBlock Text="Информация и журнал" FontWeight="SemiBold" Margin="0,0,0,8"/>
+          <TextBox x:Name="LogBox" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap"
+                   VerticalScrollBarVisibility="Auto" Background="#151820" Foreground="#D8DEE9"
+                   BorderBrush="#414958" Padding="10" FontFamily="Consolas" FontSize="12"/>
+        </StackPanel>
+      </DockPanel>
+    </Border>
+
+    <DockPanel Grid.Row="4" Margin="0,14,0,0">
+      <ProgressBar x:Name="Progress" Height="8" Minimum="0" Maximum="100" Value="0"
+                   VerticalAlignment="Center" Width="260" DockPanel.Dock="Right"/>
+      <TextBlock x:Name="StatusText" Text="Готово к работе. Для загрузки добавьте yt-dlp.exe и ffmpeg.exe в Tools."
+                 Foreground="#AAB2C0" VerticalAlignment="Center"/>
+    </DockPanel>
+  </Grid>
+</Window>
