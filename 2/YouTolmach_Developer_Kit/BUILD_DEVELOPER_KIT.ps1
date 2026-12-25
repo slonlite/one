@@ -45,7 +45,7 @@ Copy-Item (Join-Path $kitRoot 'LICENSES\*') $licensesTarget -Recurse -Force
 $sourceTarget = Join-Path $outRoot 'Source'
 New-Item -ItemType Directory -Path $sourceTarget -Force | Out-Null
 Get-ChildItem $sourceRoot -Force | Where-Object {
-    $_.Name -notin @('bin','obj','Publish','Portable','Portable.new','YouTolmach_Portable','Output','Temp','Logs')
+    $_.Name -notin @('bin','obj','Publish','Portable','Portable.new','YouTolmach_Portable','Output','Temp','Logs','Tools','Models','.vs')
 } | ForEach-Object {
     Copy-Item $_.FullName $sourceTarget -Recurse -Force
 }
