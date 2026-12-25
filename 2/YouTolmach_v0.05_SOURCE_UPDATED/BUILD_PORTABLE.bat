@@ -71,6 +71,14 @@ if errorlevel 1 goto failed
 xcopy "%PAYLOAD%\Models" "Portable.new\Models\" /E /I /H /Y >nul
 if errorlevel 1 goto failed
 
+rem Remove confirmed redundant files from the staging copy only.
+rem The source payload remains untouched.
+if exist "Portable.new\Models\ggml-base.bin" del /q "Portable.new\Models\ggml-base.bin"
+if exist "Portable.new\YouTolmach.pdb" del /q "Portable.new\YouTolmach.pdb"
+for %%F in (bench.exe main.exe test-vad.exe test-vad-full.exe whisper-bench.exe whisper-quantize.exe whisper-server.exe whisper-vad-speech-segments.exe) do (
+  if exist "Portable.new\Tools\%%F" del /q "Portable.new\Tools\%%F"
+)
+
 echo.
 echo [3/4] Add user setup and documentation...
 copy /y "YouTolmach_Setup.bat" "Portable.new\YouTolmach_Setup.bat" >nul
@@ -89,20 +97,20 @@ for %%F in ("Portable.new\YouTolmach.exe" "Portable.new\Tools\ffmpeg.exe" "Porta
   )
 )
 
-if exist "YouTolmach_Portable" rmdir /s /q "YouTolmach_Portable"
-move "Portable.new" "YouTolmach_Portable" >nul
+if exist "YouTolmach_Portable_Compact" rmdir /s /q "YouTolmach_Portable_Compact"
+move "Portable.new" "YouTolmach_Portable_Compact" >nul
 if errorlevel 1 goto failed
 
 echo.
-echo Creating distributable ZIP...
-if exist "YouTolmach_Portable.zip" del /q "YouTolmach_Portable.zip"
-powershell -NoProfile -ExecutionPolicy Bypass -Command "Compress-Archive -Path 'YouTolmach_Portable\\*' -DestinationPath 'YouTolmach_Portable.zip' -CompressionLevel Optimal"
+echo Creating compact candidate ZIP (the previous Portable ZIP is preserved)...
+if exist "YouTolmach_Portable_Compact.zip" del /q "YouTolmach_Portable_Compact.zip"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "Compress-Archive -Path 'YouTolmach_Portable_Compact\\*' -DestinationPath 'YouTolmach_Portable_Compact.zip' -CompressionLevel Optimal"
 if errorlevel 1 goto failed
 
 echo.
 echo BUILD COMPLETE:
-echo Folder: %~dp0YouTolmach_Portable
-echo ZIP:    %~dp0YouTolmach_Portable.zip
+echo Folder: %~dp0YouTolmach_Portable_Compact
+echo ZIP:    %~dp0YouTolmach_Portable_Compact.zip
 echo.
 echo IMPORTANT: This package has passed file-presence checks only.
 echo Run YouTolmach.exe on a clean Windows 10/11 x64 PC and perform
