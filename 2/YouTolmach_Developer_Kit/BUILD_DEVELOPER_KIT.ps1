@@ -12,20 +12,20 @@ Write-Host 'YouTolmach Developer Kit' -ForegroundColor Cyan
 Write-Host ('Source: ' + $sourceRoot)
 
 if (-not (Test-Path (Join-Path $sourceRoot 'YouTolmach.csproj'))) {
-    throw 'Не найдена соседняя папка YouTolmach_v0.05_SOURCE_UPDATED с YouTolmach.csproj. Скачайте обе папки из 2/ и сохраните рядом.'
+    throw 'Required sibling folder YouTolmach_v0.05_SOURCE_UPDATED with YouTolmach.csproj was not found. Download both folders from 2/ and keep them side by side.'
 }
 
 $requiredDocs = @(
     'README_RU.md',
-    'Documentation\ARCHITECTURE_RU.md',
-    'Documentation\BUILD_AND_PORTABLE_RU.md',
-    'Documentation\TEST_PLAN_RU.md',
-    'Documentation\ROADMAP_RU.md',
-    'LICENSES\THIRD-PARTY-NOTICES.md'
+    'Documentation\\ARCHITECTURE_RU.md',
+    'Documentation\\BUILD_AND_PORTABLE_RU.md',
+    'Documentation\\TEST_PLAN_RU.md',
+    'Documentation\\ROADMAP_RU.md',
+    'LICENSES\\THIRD-PARTY-NOTICES.md'
 )
 foreach ($relative in $requiredDocs) {
     if (-not (Test-Path (Join-Path $kitRoot $relative))) {
-        throw ('Не найден обязательный документ: ' + $relative)
+        throw ('Required document was not found: ' + $relative)
     }
 }
 
@@ -39,8 +39,8 @@ New-Item -ItemType Directory -Path $docsTarget -Force | Out-Null
 New-Item -ItemType Directory -Path $licensesTarget -Force | Out-Null
 
 Copy-Item (Join-Path $kitRoot 'README_RU.md') $outRoot
-Copy-Item (Join-Path $kitRoot 'Documentation\*') $docsTarget -Recurse -Force
-Copy-Item (Join-Path $kitRoot 'LICENSES\*') $licensesTarget -Recurse -Force
+Copy-Item (Join-Path $kitRoot 'Documentation\\*') $docsTarget -Recurse -Force
+Copy-Item (Join-Path $kitRoot 'LICENSES\\*') $licensesTarget -Recurse -Force
 
 $sourceTarget = Join-Path $outRoot 'Source'
 New-Item -ItemType Directory -Path $sourceTarget -Force | Out-Null
@@ -71,4 +71,4 @@ Write-Host ('ZIP:    ' + $zipPath)
 Write-Host ('Size:   ' + $length + ' bytes')
 Write-Host ('SHA256: ' + $hash)
 Write-Host ''
-Write-Host 'Внимание: это комплект исходников и документации, не Portable runtime package.'
+Write-Host 'NOTE: This is a source and documentation package, not the Portable runtime package.'
