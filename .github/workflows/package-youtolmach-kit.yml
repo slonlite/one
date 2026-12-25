@@ -1,0 +1,37 @@
+name: Package YouTolmach Developer Kit
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '2/YouTolmach_Developer_Kit/**'
+      - '2/YouTolmach_v0.05_SOURCE_UPDATED/**'
+      - '.github/workflows/package-youtolmach-kit.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build compact source and documentation ZIP
+        shell: pwsh
+        run: |
+          $kit = Join-Path $env:GITHUB_WORKSPACE '2/YouTolmach_Developer_Kit'
+          & (Join-Path $kit 'BUILD_DEVELOPER_KIT.ps1')
+          if ($LASTEXITCODE -ne 0) { throw 'Developer Kit packaging failed.' }
+          $zip = Join-Path $env:GITHUB_WORKSPACE '2/YouTolmach_Developer_Kit_Build.zip'
+          if (-not (Test-Path $zip)) { throw 'ZIP was not created.' }
+          "ZIP_PATH=$zip" >> $env:GITHUB_ENV
+
+      - name: Upload ZIP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: YouTolmach-Developer-Kit
+          path: ${{ env.ZIP_PATH }}
+          if-no-files-found: error
+          retention-days: 30
