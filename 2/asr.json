@@ -1,0 +1,417 @@
+{
+	"systeminfo": "WHISPER : VITISAI = 0 | COREML = 0 | OPENVINO = 0 | CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | BMI2 = 1 | OPENMP = 1 | REPACK = 1 | ",
+	"model": {
+		"type": "base",
+		"multilingual": true,
+		"vocab": 51865,
+		"audio": {
+			"ctx": 1500,
+			"state": 512,
+			"head": 8,
+			"layer": 6
+		},
+		"text": {
+			"ctx": 448,
+			"state": 512,
+			"head": 8,
+			"layer": 6
+		},
+		"mels": 80,
+		"ftype": 1
+	},
+	"params": {
+		"model": "C:\\_PROJECT\\YouTolmach_v0.05\\bin\\Release\\net10.0-windows\\Models\\ggml-base.bin",
+		"language": "en",
+		"translate": false
+	},
+	"result": {
+		"language": "en"
+	},
+	"transcription": [
+		{
+			"timestamps": {
+				"from": "00:00:00,000",
+				"to": "00:00:06,680"
+			},
+			"offsets": {
+				"from": 0,
+				"to": 6680
+			},
+			"text": " I've been working as a sales executive for almost five years now. It's a full-time job"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:06,680",
+				"to": "00:00:11,200"
+			},
+			"offsets": {
+				"from": 6680,
+				"to": 11200
+			},
+			"text": " and can be quite hard at times. I often have to do overtime, especially when there's"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:11,200",
+				"to": "00:00:16,080"
+			},
+			"offsets": {
+				"from": 11200,
+				"to": 16080
+			},
+			"text": " a big project. I'm in charge of a small team and it isn't always easy, but I enjoy the"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:16,080",
+				"to": "00:00:21,560"
+			},
+			"offsets": {
+				"from": 16080,
+				"to": 21560
+			},
+			"text": " responsibility. I have recently applied for a promotion and if I get it, I'll have even"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:21,560",
+				"to": "00:00:26,320"
+			},
+			"offsets": {
+				"from": 21560,
+				"to": 26320
+			},
+			"text": " more responsibility. Many people want the same promotion, but I have more experience than"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:26,320",
+				"to": "00:00:33,080"
+			},
+			"offsets": {
+				"from": 26320,
+				"to": 33080
+			},
+			"text": " most, so I'm hopeful. Linda. I used to work in a car dealership, but after nearly six"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:33,080",
+				"to": "00:00:39,560"
+			},
+			"offsets": {
+				"from": 33080,
+				"to": 39560
+			},
+			"text": " years, I decided to quit and pursue my passion for graphic design. Now, I'm self-employed,"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:39,560",
+				"to": "00:00:45,600"
+			},
+			"offsets": {
+				"from": 39560,
+				"to": 45600
+			},
+			"text": " working as a freelance designer. I love the job and being my own boss has its advantages."
+		},
+		{
+			"timestamps": {
+				"from": "00:00:45,600",
+				"to": "00:00:51,640"
+			},
+			"offsets": {
+				"from": 45600,
+				"to": 51640
+			},
+			"text": " I can work from home and choose my schedule. However, it's not always easy. I don't have"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:51,640",
+				"to": "00:00:58,120"
+			},
+			"offsets": {
+				"from": 51640,
+				"to": 58120
+			},
+			"text": " a steady income and I need to find clients all the time, which can be stressful. Despite"
+		},
+		{
+			"timestamps": {
+				"from": "00:00:58,120",
+				"to": "00:01:03,600"
+			},
+			"offsets": {
+				"from": 58120,
+				"to": 63600
+			},
+			"text": " the challenges working on creative projects and seeing my business slowly grow is rewarding."
+		},
+		{
+			"timestamps": {
+				"from": "00:01:03,600",
+				"to": "00:01:11,360"
+			},
+			"offsets": {
+				"from": 63600,
+				"to": 71360
+			},
+			"text": " Carlos. After years of working night shifts as a bartender, I finally decided to change."
+		},
+		{
+			"timestamps": {
+				"from": "00:01:11,360",
+				"to": "00:01:17,000"
+			},
+			"offsets": {
+				"from": 71360,
+				"to": 77000
+			},
+			"text": " I got a part-time job at a bank, which has been a big step up. The work is less tiring"
+		},
+		{
+			"timestamps": {
+				"from": "00:01:17,000",
+				"to": "00:01:21,600"
+			},
+			"offsets": {
+				"from": 77000,
+				"to": 81600
+			},
+			"text": " and I'm learning new skills that will help me in the future. I'm also studying part-time"
+		},
+		{
+			"timestamps": {
+				"from": "00:01:21,600",
+				"to": "00:01:27,280"
+			},
+			"offsets": {
+				"from": 81600,
+				"to": 87280
+			},
+			"text": " to get the necessary qualifications for a full-time position. Balancing work and studies is"
+		},
+		{
+			"timestamps": {
+				"from": "00:01:27,280",
+				"to": "00:01:33,360"
+			},
+			"offsets": {
+				"from": 87280,
+				"to": 93360
+			},
+			"text": " no easy task, but I know it's worth the effort. Emily."
+		},
+		{
+			"timestamps": {
+				"from": "00:01:33,360",
+				"to": "00:01:39,880"
+			},
+			"offsets": {
+				"from": 93360,
+				"to": 99880
+			},
+			"text": " I was fired from my last job and now I'm between jobs. Getting sacked was a blow to my confidence,"
+		},
+		{
+			"timestamps": {
+				"from": "00:01:39,880",
+				"to": "00:01:44,880"
+			},
+			"offsets": {
+				"from": 99880,
+				"to": 104880
+			},
+			"text": " but I've been applying for jobs and trying to stay positive. In the meantime, I'm taking"
+		},
+		{
+			"timestamps": {
+				"from": "00:01:44,880",
+				"to": "00:01:50,640"
+			},
+			"offsets": {
+				"from": 104880,
+				"to": 110640
+			},
+			"text": " online courses to gain new qualifications and improve my resume. It's not easy to stay"
+		},
+		{
+			"timestamps": {
+				"from": "00:01:50,640",
+				"to": "00:01:56,520"
+			},
+			"offsets": {
+				"from": 110640,
+				"to": 116520
+			},
+			"text": " motivated during this time. Most job offers I see offer part-time or temporary jobs, but"
+		},
+		{
+			"timestamps": {
+				"from": "00:01:56,520",
+				"to": "00:02:00,200"
+			},
+			"offsets": {
+				"from": 116520,
+				"to": 120200
+			},
+			"text": " I'm determined to find something soon."
+		},
+		{
+			"timestamps": {
+				"from": "00:02:00,200",
+				"to": "00:02:01,520"
+			},
+			"offsets": {
+				"from": 120200,
+				"to": 121520
+			},
+			"text": " Nadia."
+		},
+		{
+			"timestamps": {
+				"from": "00:02:01,520",
+				"to": "00:02:07,400"
+			},
+			"offsets": {
+				"from": 121520,
+				"to": 127400
+			},
+			"text": " I plan to retire next year after over 30 years of working as a nurse. I love my job,"
+		},
+		{
+			"timestamps": {
+				"from": "00:02:07,400",
+				"to": "00:02:11,720"
+			},
+			"offsets": {
+				"from": 127400,
+				"to": 131720
+			},
+			"text": " but I'm looking forward to spending more time relaxing and being with my family. I'm"
+		},
+		{
+			"timestamps": {
+				"from": "00:02:11,720",
+				"to": "00:02:16,680"
+			},
+			"offsets": {
+				"from": 131720,
+				"to": 136680
+			},
+			"text": " a grandmother now and I want to have plenty of time to enjoy with my grandchild and help"
+		},
+		{
+			"timestamps": {
+				"from": "00:02:16,680",
+				"to": "00:02:22,520"
+			},
+			"offsets": {
+				"from": 136680,
+				"to": 142520
+			},
+			"text": " my daughter. Retirement will be a big change, but I'm ready to embrace this new phase of"
+		},
+		{
+			"timestamps": {
+				"from": "00:02:22,520",
+				"to": "00:02:28,360"
+			},
+			"offsets": {
+				"from": 142520,
+				"to": 148360
+			},
+			"text": " life and make the most of every moment, enjoying activities I love, like trekking, reading,"
+		},
+		{
+			"timestamps": {
+				"from": "00:02:28,360",
+				"to": "00:02:30,600"
+			},
+			"offsets": {
+				"from": 148360,
+				"to": 150600
+			},
+			"text": " or cooking."
+		},
+		{
+			"timestamps": {
+				"from": "00:02:30,600",
+				"to": "00:02:32,080"
+			},
+			"offsets": {
+				"from": 150600,
+				"to": 152080
+			},
+			"text": " Ben."
+		},
+		{
+			"timestamps": {
+				"from": "00:02:32,080",
+				"to": "00:02:36,640"
+			},
+			"offsets": {
+				"from": 152080,
+				"to": 156640
+			},
+			"text": " I've been working as a builder for over a decade now, and while the job can be physically"
+		},
+		{
+			"timestamps": {
+				"from": "00:02:36,640",
+				"to": "00:02:43,160"
+			},
+			"offsets": {
+				"from": 156640,
+				"to": 163160
+			},
+			"text": " demanding, I enjoy it. Every project is different, and I get to work on challenging tasks that"
+		},
+		{
+			"timestamps": {
+				"from": "00:02:43,160",
+				"to": "00:02:49,600"
+			},
+			"offsets": {
+				"from": 163160,
+				"to": 169600
+			},
+			"text": " keep me engaged. I often work overtime, especially during big projects, but the extra pay makes"
+		},
+		{
+			"timestamps": {
+				"from": "00:02:49,600",
+				"to": "00:02:54,640"
+			},
+			"offsets": {
+				"from": 169600,
+				"to": 174640
+			},
+			"text": " it worth it. I'm also considering starting my own business in the future, maybe opening"
+		},
+		{
+			"timestamps": {
+				"from": "00:02:54,640",
+				"to": "00:02:59,640"
+			},
+			"offsets": {
+				"from": 174640,
+				"to": 179640
+			},
+			"text": " a small construction firm. I've learned a lot on the job, and I think I could offer a quality"
+		},
+		{
+			"timestamps": {
+				"from": "00:02:59,640",
+				"to": "00:03:00,240"
+			},
+			"offsets": {
+				"from": 179640,
+				"to": 180240
+			},
+			"text": " service."
+		}
+	]
+}
