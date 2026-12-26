@@ -84,16 +84,15 @@ echo [3/4] Add user setup and documentation...
 copy /y "YouTolmach_Setup.bat" "Portable.new\YouTolmach_Setup.bat" >nul
 copy /y "README_RU.md" "Portable.new\README_RU.md" >nul
 copy /y "CHANGELOG.md" "Portable.new\CHANGELOG.md" >nul
-if exist "..\YouTolmach_Developer_Kit\Documentation" (
-  xcopy "..\YouTolmach_Developer_Kit\Documentation" "Portable.new\Documentation\" /E /I /H /Y >nul
-  if errorlevel 1 goto failed
-) else (
-  echo WARNING: Developer documentation folder not found; Documentation will be omitted.
-)
-if exist "..\YouTolmach_Developer_Kit\LICENSES" (
-  xcopy "..\YouTolmach_Developer_Kit\LICENSES" "Portable.new\LICENSES\" /E /I /H /Y >nul
-  if errorlevel 1 goto failed
-)
+if not exist "Documentation\ARCHITECTURE_RU.md" goto missingdocs
+if not exist "Documentation\BUILD_AND_PORTABLE_RU.md" goto missingdocs
+if not exist "Documentation\TEST_PLAN_RU.md" goto missingdocs
+if not exist "Documentation\ROADMAP_RU.md" goto missingdocs
+if not exist "LICENSES\THIRD-PARTY-NOTICES.md" goto missingdocs
+xcopy "Documentation" "Portable.new\Documentation\" /E /I /H /Y >nul
+if errorlevel 1 goto failed
+xcopy "LICENSES" "Portable.new\LICENSES\" /E /I /H /Y >nul
+if errorlevel 1 goto failed
 if not exist "Portable.new\Output" mkdir "Portable.new\Output"
 if not exist "Portable.new\Temp" mkdir "Portable.new\Temp"
 if not exist "Portable.new\Logs" mkdir "Portable.new\Logs"
@@ -127,6 +126,11 @@ echo Run YouTolmach.exe on a clean Windows 10/11 x64 PC and perform
 echo the documented integration tests before publishing it.
 pause
 exit /b 0
+
+:missingdocs
+echo ERROR: required documentation files are missing beside BUILD_PORTABLE.bat.
+echo Download the updated source folder from GitHub before building.
+goto failed
 
 :missing
 echo ERROR: one or more required runtime components are missing in "%PAYLOAD%".
