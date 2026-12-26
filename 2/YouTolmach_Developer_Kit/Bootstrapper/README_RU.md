@@ -12,7 +12,7 @@
 
 ## Первый шаг на ПК, где находится распакованный Portable
 
-Откройте PowerShell 5.1 и выполните:
+Откройте папку Bootstrapper в PowerShell 5.1 и выполните команду ниже. Либо запустите BUILD_BOOTSTRAP_PACKAGES.bat и укажите путь к распакованному Portable:
 
 ~~~powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\BUILD_BOOTSTRAP_PACKAGES.ps1 -PortableRoot "D:\YouTolmach_Portable_Compact" -OutputDirectory ".\BootstrapArtifacts"
@@ -44,7 +44,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\BUILD_BOOTSTRAP_PACKAG
 3. Опубликовать ZIP как неизменяемые Release assets.
 4. Заполнить downloadUrl в manifest, не меняя рассчитанные sizeBytes и sha256.
 5. Подключить PowerShell bootstrapper с проверкой HTTPS, размера, SHA-256, безопасного извлечения ZIP и атомарной установкой.
-6. Запустить INSTALL_PORTABLE.ps1 с локальным или закреплённым по SHA-256 манифестом; скрипт откажется работать, пока releaseState не станет ready и не появятся HTTPS URL и hashes пакетов.\n7. Протестировать установку/докачку/отмену на чистой Windows без .NET Runtime и SDK.
+6. Запустить INSTALL_PORTABLE.ps1 с локальным или закреплённым по SHA-256 манифестом; скрипт откажется работать, пока releaseState не станет ready и не появятся HTTPS URL и hashes пакетов.
+7. Протестировать установку/докачку/отмену на чистой Windows без .NET Runtime и SDK.
 
 
 ## Логика установщика
