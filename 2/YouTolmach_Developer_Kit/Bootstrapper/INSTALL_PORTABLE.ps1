@@ -23,7 +23,7 @@ function Assert-UnderRoot([string]$Root, [string]$RelativePath) {
     if ([string]::IsNullOrWhiteSpace($RelativePath) -or
         [IO.Path]::IsPathRooted($RelativePath) -or
         $RelativePath -match '(^|[\\/])\.\.([\\/]|$)' -or
-        $RelativePath -match '^[A-Za-z]:') {
+        $RelativePath -match '^[A-Za-z]:' -or $RelativePath -match '[:`0]') {
         throw "Unsafe archive path rejected: $RelativePath"
     }
     $fullRoot = [IO.Path]::GetFullPath($Root).TrimEnd('\') + '\'
@@ -91,17 +91,26 @@ function Download-VerifiedPackage($Package, [string]$DownloadRoot) {
         $status = [int]$response.StatusCode
         $append = $existing -gt 0 -and $status -eq 206 -and $response.Headers["Content-Range"] -and $response.Headers["Content-Range"].StartsWith("bytes $existing-", [StringComparison]::OrdinalIgnoreCase)
         if (-not $append) { $existing = 0L }
-        $input = $response.GetResponseStream()
+        if ($response.ResponseUri.Host -notin @('github.com','release-assets.githubusercontent.com')) {
+            throw "Unexpected redirected download host: $($response.ResponseUri.Host)"
+        }
+        $inputStream = $response.GetResponseStream()
         $mode = if ($append) { [IO.FileMode]::Append } else { [IO.FileMode]::Create }
         $output = [IO.File]::Open($part, $mode, [IO.FileAccess]::Write, [IO.FileShare]::None)
         try {
             $buffer = New-Object byte[] 131072
-            while (($read = $input.Read($buffer, 0, $buffer.Length)) -gt 0) {
+            $received = 0L
+            while (($read = $inputStream.Read($buffer, 0, $buffer.Length)) -gt 0) {
                 $output.Write($buffer, 0, $read)
+                $received += $read
+                $totalNow = $existing + $received
+                $pct = [Math]::Min(99, [Math]::Floor(100.0 * $totalNow / [int64]$Package.sizeBytes))
+                Write-Progress -Activity ('Downloading ' + $name) -Status ($totalNow.ToString('N0') + ' / ' + ([int64]$Package.sizeBytes).ToString('N0') + ' bytes') -PercentComplete $pct
             }
+            Write-Progress -Activity ('Downloading ' + $name) -Completed
         } finally {
             $output.Dispose()
-            $input.Dispose()
+            $inputStream.Dispose()
         }
     } catch {
         Write-Warning ("Download interrupted for {0}. Partial data is kept for resume: {1}" -f $name, $_.Exception.Message)
