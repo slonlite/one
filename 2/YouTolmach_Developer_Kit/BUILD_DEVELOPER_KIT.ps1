@@ -26,7 +26,9 @@ $requiredDocs = @(
     'Bootstrapper\\BUILD_BOOTSTRAP_PACKAGES.ps1',
     'Bootstrapper\\GENERATE_RUNTIME_INVENTORY.ps1',
     'Bootstrapper\\BUILD_BOOTSTRAP_PACKAGES.bat',
-    'Bootstrapper\\INSTALL_PORTABLE.ps1',\n    'Bootstrapper\\TEST_BOOTSTRAP_PACKAGES.ps1',\n    'Bootstrapper\\INSTALL_FROM_LOCAL_PACKAGES.ps1'
+    'Bootstrapper\\INSTALL_PORTABLE.ps1',
+    'Bootstrapper\\TEST_BOOTSTRAP_PACKAGES.ps1',
+    'Bootstrapper\\INSTALL_FROM_LOCAL_PACKAGES.ps1'
 )
 foreach ($relative in $requiredDocs) {
     if (-not (Test-Path (Join-Path $kitRoot $relative))) {
