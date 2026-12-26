@@ -63,6 +63,17 @@ public partial class ModelManagerWindow : Window
         AddPiperVoice("Irina", "ru_RU-irina-medium.onnx",
             "4b728cb782e535c3042df35a7f29c08a720e72ceb3ad681d5bc786db4011fadd",
             "Женский голос, medium. Официальный каталог rhasspy/piper-voices; репозиторий помечен MIT. До публичного включения проверить MODEL_CARD и происхождение датасета.");
+
+        const string mariRepo = "https://huggingface.co/rraaww/ru_piper/resolve/cbc6304f39cac883556b00de5034b7899bcbfc55/";
+        var mariName = "ru_RU-mari-medium_epoch5699.onnx";
+        var mariFiles = new List<DownloadFile>
+        {
+            new(mariName, mariRepo + mariName, "", "8f1b7a19d42d564f7e4951bf828a9e910d85e8f9e78cb495b31db9f29f580112"),
+            new(mariName + ".json", mariRepo + mariName + ".json", "", null)
+        };
+        catalog.Add(new DownloadItem("Piper · русский голос Mari medium",
+            "Женский голос, community-модель из rraaww/ru_piper (зафиксирован commit cbc6304). Репозиторий помечен Apache-2.0; права на обучающие записи и производную модель требуют отдельной проверки. ONNX проверяется по SHA-256.",
+            Path.Combine(appRoot, "Models", "Piper"), mariFiles, "Piper"));
     }
 
 
@@ -223,6 +234,7 @@ public partial class ModelManagerWindow : Window
         "decoder.int8.onnx" => 8L*1024*1024,
         "joiner.int8.onnx" => 4L*1024*1024,
         "tokens.txt" => 50L*1024,
+        "MODEL_CARD" => 128,
         "ru_RU-ruslan-medium.onnx" => 40L*1024*1024,
         "ru_RU-ruslan-medium.onnx.json" => 1024,
         "ru_RU-denis-medium.onnx" => 50L*1024*1024,
