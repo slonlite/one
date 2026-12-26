@@ -52,7 +52,7 @@ public partial class ModelManagerWindow : Window
             new("ru_RU-ruslan-medium.onnx", piperRepo+"ru_RU-ruslan-medium.onnx", piperMirror+"ru_RU-ruslan-medium.onnx", "0e1ca670683224328d07a6b28d45295dd00de18f50d4b94b62882b8e39681ffa"),
             new("ru_RU-ruslan-medium.onnx.json", piperRepo+"ru_RU-ruslan-medium.onnx.json", piperMirror+"ru_RU-ruslan-medium.onnx.json", null)
         };
-        catalog.Add(new DownloadItem("Piper · русский голос Ruslan medium", "Русская голосовая модель Piper и её обязательный JSON-конфиг. Около 63 МБ. Лицензия модели — MIT (проверяйте условия конкретной версии перед распространением).", Path.Combine(appRoot,"Models","Piper"), piperFiles, "Piper"));
+        catalog.Add(new DownloadItem("Piper · русский голос Ruslan medium", "Русская голосовая модель Piper и её обязательный JSON-конфиг. Около 63 МБ. ВАЖНО: для Ruslan указана лицензия обучающего корпуса CC BY-NC-SA 4.0; правовой статус самой обученной модели как производного материала требует отдельной проверки. Не включать эту модель в публичный пакет до юридической проверки. Для личной локальной установки оставлена возможность загрузки.", Path.Combine(appRoot,"Models","Piper"), piperFiles, "Piper"));
     }
 
     private void AddWhisper(string model, string file, string size, string relative)
