@@ -224,7 +224,11 @@ public partial class ModelManagerWindow : Window
         "joiner.int8.onnx" => 4L*1024*1024,
         "tokens.txt" => 50L*1024,
         "ru_RU-ruslan-medium.onnx" => 40L*1024*1024,
-        "ru_RU-ruslan-medium.onnx.json" => 1024,\n        "ru_RU-denis-medium.onnx" => 50L*1024*1024,\n        "ru_RU-dmitri-medium.onnx" => 50L*1024*1024,\n        "ru_RU-irina-medium.onnx" => 50L*1024*1024,\n        _ when name.EndsWith(".onnx.json", StringComparison.OrdinalIgnoreCase) => 1024,
+        "ru_RU-ruslan-medium.onnx.json" => 1024,
+        "ru_RU-denis-medium.onnx" => 50L*1024*1024,
+        "ru_RU-dmitri-medium.onnx" => 50L*1024*1024,
+        "ru_RU-irina-medium.onnx" => 50L*1024*1024,
+        _ when name.EndsWith(".onnx.json", StringComparison.OrdinalIgnoreCase) => 1024,
         _ => 1024L*1024
     };
 
