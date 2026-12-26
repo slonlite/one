@@ -246,6 +246,9 @@ try {
     Write-Host "INSTALLATION COMPLETE" -ForegroundColor Green
     Write-Host "Folder: $target"
     Write-Host "Start:  $target\YouTolmach.exe"
+    if (Test-Path -LiteralPath $downloadRoot) {
+        Remove-Item -LiteralPath $downloadRoot -Recurse -Force -ErrorAction SilentlyContinue
+    }
 } catch {
     if (Test-Path -LiteralPath $stageRoot) { Remove-Item -LiteralPath $stageRoot -Recurse -Force -ErrorAction SilentlyContinue }
     throw
