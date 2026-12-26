@@ -10,7 +10,7 @@ $root = (Resolve-Path -LiteralPath $PortableRoot).Path
 $out = [IO.Path]::GetFullPath($OutputDirectory)
 [IO.Directory]::CreateDirectory($out) | Out-Null
 $groups = [ordered]@{
-    "app-core" = @("YouTolmach.exe","YouTolmach_Setup.bat","README_RU.md","CHANGELOG.md")
+    "app-core" = @("YouTolmach.exe","YouTolmach_Setup.bat","README_RU.md","CHANGELOG.md","Documentation/ARCHITECTURE_RU.md","Documentation/BUILD_AND_PORTABLE_RU.md","Documentation/TEST_PLAN_RU.md","Documentation/ROADMAP_RU.md","LICENSES/THIRD-PARTY-NOTICES.md")
     "media-tools" = @("Tools/ffmpeg.exe","Tools/ffprobe.exe","Tools/yt-dlp.exe","Tools/deno.exe")
     "whisper-engine" = @("Tools/whisper-cli.exe")
     "piper-engine" = @()
