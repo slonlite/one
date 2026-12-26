@@ -76,6 +76,7 @@ function Download-VerifiedPackage($Package, [string]$DownloadRoot) {
     }
 
     $existing = if (Test-Path -LiteralPath $part) { [int64](Get-Item -LiteralPath $part).Length } else { 0L }
+    if ($existing -ge [int64]$Package.sizeBytes) { Remove-Item -LiteralPath $part -Force; $existing = 0L }
     $request = [Net.HttpWebRequest]::Create($uri)
     $request.Method = "GET"
     $request.AllowAutoRedirect = $true
@@ -88,11 +89,11 @@ function Download-VerifiedPackage($Package, [string]$DownloadRoot) {
     try {
         $response = $request.GetResponse()
         $status = [int]$response.StatusCode
-        $append = $existing -gt 0 -and $status -eq 206 -and $response.ContentRange -and $response.ContentRange.StartsWith("bytes $existing-", [StringComparison]::OrdinalIgnoreCase)
+        $append = $existing -gt 0 -and $status -eq 206 -and $response.Headers["Content-Range"] -and $response.Headers["Content-Range"].StartsWith("bytes $existing-", [StringComparison]::OrdinalIgnoreCase)
         if (-not $append) { $existing = 0L }
         $input = $response.GetResponseStream()
         $mode = if ($append) { [IO.FileMode]::Append } else { [IO.FileMode]::Create }
-        $output = New-Object IO.FileStream($part, $mode, [IO.FileAccess]::Write, [IO.FileShare]::None, 131072, $true)
+        $output = [IO.File]::Open($part, $mode, [IO.FileAccess]::Write, [IO.FileShare]::None)
         try {
             $buffer = New-Object byte[] 131072
             while (($read = $input.Read($buffer, 0, $buffer.Length)) -gt 0) {
@@ -144,7 +145,7 @@ function Expand-VerifiedPackage([string]$ZipPath, $Package, [string]$StageRoot, 
             $destination = Assert-UnderRoot $StageRoot $entry.FullName
             [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($destination)) | Out-Null
             $sourceStream = $entry.Open()
-            $targetStream = New-Object IO.FileStream($destination, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write, [IO.FileShare]::None)
+            $targetStream = [IO.File]::Open($destination, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write, [IO.FileShare]::None)
             try { $sourceStream.CopyTo($targetStream) } finally { $targetStream.Dispose(); $sourceStream.Dispose() }
             $actual += $key
         }
