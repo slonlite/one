@@ -23,7 +23,7 @@ function Assert-UnderRoot([string]$Root, [string]$RelativePath) {
     if ([string]::IsNullOrWhiteSpace($RelativePath) -or
         [IO.Path]::IsPathRooted($RelativePath) -or
         $RelativePath -match '(^|[\\/])\.\.([\\/]|$)' -or
-        $RelativePath -match '^[A-Za-z]:' -or $RelativePath -match '[:`0]') {
+        $RelativePath -match '^[A-Za-z]:' -or $RelativePath -match '[:]') {
         throw "Unsafe archive path rejected: $RelativePath"
     }
     $fullRoot = [IO.Path]::GetFullPath($Root).TrimEnd('\') + '\'
@@ -91,7 +91,7 @@ function Download-VerifiedPackage($Package, [string]$DownloadRoot) {
         $status = [int]$response.StatusCode
         $append = $existing -gt 0 -and $status -eq 206 -and $response.Headers["Content-Range"] -and $response.Headers["Content-Range"].StartsWith("bytes $existing-", [StringComparison]::OrdinalIgnoreCase)
         if (-not $append) { $existing = 0L }
-        if ($response.ResponseUri.Host -notin @('github.com','release-assets.githubusercontent.com')) {
+        if ($response.ResponseUri.Host -notin @('github.com','release-assets.githubusercontent.com','objects.githubusercontent.com')) {
             throw "Unexpected redirected download host: $($response.ResponseUri.Host)"
         }
         $inputStream = $response.GetResponseStream()
