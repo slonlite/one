@@ -105,9 +105,9 @@ try {
                 if ($seenPaths.ContainsKey($key)) { throw "File collision between packages: $($entry.FullName)" }
                 $destination = Get-SafeDestination $stage $entry.FullName
                 [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($destination)) | Out-Null
-                $input = $entry.Open()
+                $entryStream = $entry.Open()
                 $output = [IO.File]::Open($destination, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write, [IO.FileShare]::None)
-                try { $input.CopyTo($output) } finally { $output.Dispose(); $input.Dispose() }
+                try { $entryStream.CopyTo($output) } finally { $output.Dispose(); $entryStream.Dispose() }
                 $actual[$key] = $true
                 $seenPaths[$key] = $true
             }
