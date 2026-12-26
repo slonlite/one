@@ -17,6 +17,7 @@ public partial class MainWindow : Window
     private readonly string root = AppContext.BaseDirectory;
     private bool busy;
     private string? selectedWhisperModel;
+    private string selectedPiperVoiceId = "ru_RU-ruslan-medium";
     private string outputDir = "";
     private static readonly Regex DlProgress = new(@"\[download\]\s+(?<p>\d+(?:\.\d+)?)%.*?(?:at\s+(?<speed>[^ ]+))?.*?(?:ETA\s+(?<eta>[^ ]+))?", RegexOptions.Compiled);
 
@@ -24,9 +25,95 @@ public partial class MainWindow : Window
     {
         InitializeComponent(); outputDir = Path.Combine(root, "Output");
         VolumeSlider.ValueChanged += (_, _) => VolumeLabel.Text = $"{VolumeSlider.Value:0}%";
+        LoadPiperVoicePreference();
+        PopulatePiperVoiceBox();
         CleanupStaleTemp();
         Log("YouTolmach v0.05 запущен.");
         Log("Локальная обработка: Whisper → Bergamot → Piper → FFmpeg.");
+    }
+
+
+    private string UserSettingsPath => Path.Combine(root, "Settings", "user-settings.json");
+
+    private void LoadPiperVoicePreference()
+    {
+        try
+        {
+            if (!File.Exists(UserSettingsPath)) return;
+            using var doc = JsonDocument.Parse(File.ReadAllText(UserSettingsPath));
+            if (doc.RootElement.TryGetProperty("piperVoiceId", out var value) &&
+                value.ValueKind == JsonValueKind.String &&
+                !string.IsNullOrWhiteSpace(value.GetString()))
+                selectedPiperVoiceId = value.GetString()!;
+        }
+        catch (Exception ex) { Log("Не удалось прочитать настройки голоса: " + ex.Message); }
+    }
+
+    private void SavePiperVoicePreference()
+    {
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(UserSettingsPath)!);
+            var json = JsonSerializer.Serialize(new { piperVoiceId = selectedPiperVoiceId },
+                new JsonSerializerOptions { WriteIndented = true });
+            var temp = UserSettingsPath + ".tmp";
+            File.WriteAllText(temp, json, new System.Text.UTF8Encoding(false));
+            File.Move(temp, UserSettingsPath, true);
+        }
+        catch (Exception ex) { Log("Не удалось сохранить выбор голоса: " + ex.Message); }
+    }
+
+    private void PopulatePiperVoiceBox()
+    {
+        PiperVoiceBox.Items.Clear();
+        var directory = Path.Combine(root, "Models", "Piper");
+        if (Directory.Exists(directory))
+        {
+            foreach (var model in Directory.EnumerateFiles(directory, "ru_RU-*-medium*.onnx", SearchOption.AllDirectories)
+                         .OrderBy(x => x, StringComparer.OrdinalIgnoreCase))
+            {
+                var id = Path.GetFileNameWithoutExtension(model);
+                var displayName = id switch
+                {
+                    "ru_RU-ruslan-medium" => "Ruslan · мужской · medium",
+                    "ru_RU-denis-medium" => "Denis · мужской · medium",
+                    "ru_RU-dmitri-medium" => "Dmitri · мужской · medium",
+                    "ru_RU-irina-medium" => "Irina · женский · medium",
+                    "ru_RU-mari-medium_epoch5699" => "Mari · женский · medium",
+                    _ => id
+                };
+                if (File.Exists(model + ".json"))
+                    PiperVoiceBox.Items.Add(new ComboBoxItem { Content = displayName, Tag = model });
+            }
+        }
+
+        var preferred = PiperVoiceBox.Items.OfType<ComboBoxItem>()
+            .FirstOrDefault(x => string.Equals(Path.GetFileNameWithoutExtension((string)x.Tag), selectedPiperVoiceId, StringComparison.OrdinalIgnoreCase));
+        PiperVoiceBox.SelectedItem = preferred ?? PiperVoiceBox.Items.OfType<ComboBoxItem>().FirstOrDefault();
+        if (PiperVoiceBox.SelectedItem is ComboBoxItem selected)
+        {
+            selectedPiperVoiceId = Path.GetFileNameWithoutExtension((string)selected.Tag);
+            Log("Голос Piper: " + selected.Content);
+        }
+        else Log("Не найдены установленные русские голоса Piper. Установите голос через «Модели и компоненты…».");
+    }
+
+    private void PiperVoiceBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (PiperVoiceBox.SelectedItem is not ComboBoxItem selected || selected.Tag is not string modelPath) return;
+        selectedPiperVoiceId = Path.GetFileNameWithoutExtension(modelPath);
+        SavePiperVoicePreference();
+        Log("Выбран голос Piper: " + selected.Content);
+    }
+
+    private (string Model, string Config) ResolvePiperVoice()
+    {
+        if (PiperVoiceBox.SelectedItem is ComboBoxItem selected && selected.Tag is string model)
+        {
+            var config = model + ".json";
+            if (File.Exists(model) && File.Exists(config)) return (model, config);
+        }
+        throw new FileNotFoundException("Выбранный голос Piper не найден или отсутствует JSON-конфиг. Установите голос через менеджер компонентов.");
     }
 
     private string FindTool(params string[] names)
@@ -248,7 +335,9 @@ public partial class MainWindow : Window
             ? "Найден Piper C++ (piper_exe.exe)"
             : "Не найден Piper C++ (piper_exe.exe)");
         foreach(var n in new[]{"ggml-base.bin","ggml-small.bin","ggml-medium.bin","ggml-large-v3.bin"}) Log(File.Exists(Path.Combine(root,"Models","Whisper",n))?"Найдена модель Whisper "+n:"Нет модели Whisper "+n);
-        Log(File.Exists(Path.Combine(root,"Models","Piper","ru_RU-ruslan-medium.onnx"))?"Найдена модель Piper Ruslan":"Нет модели Piper Ruslan");
+        var piperModelDir = Path.Combine(root,"Models","Piper");
+        var installedVoices = Directory.Exists(piperModelDir) ? Directory.GetFiles(piperModelDir,"ru_RU-*-medium*.onnx",SearchOption.AllDirectories).Count(f => File.Exists(f+".json")) : 0;
+        Log(installedVoices > 0 ? $"Найдено голосов Piper: {installedVoices}" : "Не найдено русских голосов Piper");
         if (!string.IsNullOrWhiteSpace(selectedWhisperModel)) Log("Выбранный файл Whisper: " + selectedWhisperModel);
     }
     private async void InfoButton_Click(object s,RoutedEventArgs e)
@@ -355,10 +444,10 @@ using (var translator = new BlockingService(bergamotConfig))
 if (translated.Count == 0)
     throw new Exception("Bergamot не вернул переведённый текст.");
             if(translated.Count==0)throw new Exception("Переводчик не вернул текст.");
-            var voice=Path.Combine(root,"Models","Piper","ru_RU-ruslan-medium.onnx");
-            var voiceConfig=voice+".json";
-            if(!File.Exists(voice)||!File.Exists(voiceConfig))
-                throw new FileNotFoundException("Добавьте модель Piper Ruslan и JSON рядом в Models\\Piper.");
+            var selectedVoice = ResolvePiperVoice();
+            var voice = selectedVoice.Model;
+            var voiceConfig = selectedVoice.Config;
+            Log("Для синтеза выбран голос: " + Path.GetFileName(voice));
 
             var piperExe=FindPiper();
             var pieces=new List<string>();
