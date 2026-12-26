@@ -84,6 +84,16 @@ echo [3/4] Add user setup and documentation...
 copy /y "YouTolmach_Setup.bat" "Portable.new\YouTolmach_Setup.bat" >nul
 copy /y "README_RU.md" "Portable.new\README_RU.md" >nul
 copy /y "CHANGELOG.md" "Portable.new\CHANGELOG.md" >nul
+if exist "..\YouTolmach_Developer_Kit\Documentation" (
+  xcopy "..\YouTolmach_Developer_Kit\Documentation" "Portable.new\Documentation\" /E /I /H /Y >nul
+  if errorlevel 1 goto failed
+) else (
+  echo WARNING: Developer documentation folder not found; Documentation will be omitted.
+)
+if exist "..\YouTolmach_Developer_Kit\LICENSES" (
+  xcopy "..\YouTolmach_Developer_Kit\LICENSES" "Portable.new\LICENSES\" /E /I /H /Y >nul
+  if errorlevel 1 goto failed
+)
 if not exist "Portable.new\Output" mkdir "Portable.new\Output"
 if not exist "Portable.new\Temp" mkdir "Portable.new\Temp"
 if not exist "Portable.new\Logs" mkdir "Portable.new\Logs"
