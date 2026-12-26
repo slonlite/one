@@ -21,7 +21,11 @@ $requiredDocs = @(
     'Documentation\\BUILD_AND_PORTABLE_RU.md',
     'Documentation\\TEST_PLAN_RU.md',
     'Documentation\\ROADMAP_RU.md',
-    'LICENSES\\THIRD-PARTY-NOTICES.md'
+    'LICENSES\\THIRD-PARTY-NOTICES.md',
+    'Bootstrapper\\README_RU.md',
+    'Bootstrapper\\BUILD_BOOTSTRAP_PACKAGES.ps1',
+    'Bootstrapper\\GENERATE_RUNTIME_INVENTORY.ps1',
+    'Bootstrapper\\BUILD_BOOTSTRAP_PACKAGES.bat'
 )
 foreach ($relative in $requiredDocs) {
     if (-not (Test-Path (Join-Path $kitRoot $relative))) {
@@ -35,12 +39,15 @@ New-Item -ItemType Directory -Path $outRoot | Out-Null
 
 $docsTarget = Join-Path $outRoot 'Documentation'
 $licensesTarget = Join-Path $outRoot 'LICENSES'
+$bootstrapperTarget = Join-Path $outRoot 'Bootstrapper'
 New-Item -ItemType Directory -Path $docsTarget -Force | Out-Null
 New-Item -ItemType Directory -Path $licensesTarget -Force | Out-Null
+New-Item -ItemType Directory -Path $bootstrapperTarget -Force | Out-Null
 
 Copy-Item (Join-Path $kitRoot 'README_RU.md') $outRoot
 Copy-Item (Join-Path $kitRoot 'Documentation\\*') $docsTarget -Recurse -Force
 Copy-Item (Join-Path $kitRoot 'LICENSES\\*') $licensesTarget -Recurse -Force
+Copy-Item (Join-Path $kitRoot 'Bootstrapper\\*') $bootstrapperTarget -Recurse -Force
 
 $sourceTarget = Join-Path $outRoot 'Source'
 New-Item -ItemType Directory -Path $sourceTarget -Force | Out-Null
