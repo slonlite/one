@@ -50,7 +50,8 @@ public partial class ModelManagerWindow : Window
         var piperFiles = new List<DownloadFile>
         {
             new("ru_RU-ruslan-medium.onnx", piperRepo+"ru_RU-ruslan-medium.onnx", piperMirror+"ru_RU-ruslan-medium.onnx", "0e1ca670683224328d07a6b28d45295dd00de18f50d4b94b62882b8e39681ffa"),
-            new("ru_RU-ruslan-medium.onnx.json", piperRepo+"ru_RU-ruslan-medium.onnx.json", piperMirror+"ru_RU-ruslan-medium.onnx.json", null)
+            new("ru_RU-ruslan-medium.onnx.json", piperRepo+"ru_RU-ruslan-medium.onnx.json", piperMirror+"ru_RU-ruslan-medium.onnx.json", null),
+            new("MODEL_CARD", piperRepo+"MODEL_CARD", piperMirror+"MODEL_CARD", null)
         };
         catalog.Add(new DownloadItem("Piper · русский голос Ruslan medium", "Русская голосовая модель Piper и её обязательный JSON-конфиг. Около 63 МБ. ВАЖНО: для Ruslan указана лицензия обучающего корпуса CC BY-NC-SA 4.0; правовой статус самой обученной модели как производного материала требует отдельной проверки. Не включать эту модель в публичный пакет до юридической проверки. Для личной локальной установки оставлена возможность загрузки.", Path.Combine(appRoot,"Models","Piper"), piperFiles, "Piper"));
 
@@ -86,7 +87,8 @@ public partial class ModelManagerWindow : Window
         var files = new List<DownloadFile>
         {
             new(fileName, repo + folder + fileName, mirror + folder + fileName, modelSha256),
-            new(fileName + ".json", repo + folder + fileName + ".json", mirror + folder + fileName + ".json", null)
+            new(fileName + ".json", repo + folder + fileName + ".json", mirror + folder + fileName + ".json", null),
+            new("MODEL_CARD", repo + folder + "MODEL_CARD", mirror + folder + "MODEL_CARD", null)
         };
         catalog.Add(new DownloadItem($"Piper · русский голос {voiceName} medium",
             licenseNote + " Файл ONNX проверяется по SHA-256, JSON — по структуре.",
