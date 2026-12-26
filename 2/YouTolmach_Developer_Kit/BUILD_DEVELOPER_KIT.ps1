@@ -23,6 +23,7 @@ $requiredDocs = @(
     'Documentation\\ROADMAP_RU.md',
     'LICENSES\\THIRD-PARTY-NOTICES.md',
     'Bootstrapper\\README_RU.md',
+    'Bootstrapper\\INSTALL.bat',
     'Bootstrapper\\BUILD_BOOTSTRAP_PACKAGES.ps1',
     'Bootstrapper\\GENERATE_RUNTIME_INVENTORY.ps1',
     'Bootstrapper\\BUILD_BOOTSTRAP_PACKAGES.bat',
