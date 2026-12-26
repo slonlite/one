@@ -726,6 +726,7 @@ if (translated.Count == 0)
     {
         var w = new ModelManagerWindow(root) { Owner = this };
         w.ShowDialog();
+        PopulatePiperVoiceBox();
     }
 
     private void PasteButton_Click(object s,RoutedEventArgs e){if(Clipboard.ContainsText())UrlBox.Text=Clipboard.GetText();}
