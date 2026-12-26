@@ -53,6 +53,33 @@ public partial class ModelManagerWindow : Window
             new("ru_RU-ruslan-medium.onnx.json", piperRepo+"ru_RU-ruslan-medium.onnx.json", piperMirror+"ru_RU-ruslan-medium.onnx.json", null)
         };
         catalog.Add(new DownloadItem("Piper · русский голос Ruslan medium", "Русская голосовая модель Piper и её обязательный JSON-конфиг. Около 63 МБ. ВАЖНО: для Ruslan указана лицензия обучающего корпуса CC BY-NC-SA 4.0; правовой статус самой обученной модели как производного материала требует отдельной проверки. Не включать эту модель в публичный пакет до юридической проверки. Для личной локальной установки оставлена возможность загрузки.", Path.Combine(appRoot,"Models","Piper"), piperFiles, "Piper"));
+
+        AddPiperVoice("Denis", "ru_RU-denis-medium.onnx",
+            "879bc365cb14d1380e3f5ed6044162ccf54c99f6161871569b7f830aec3ce841",
+            "Мужской голос, medium. Репозиторий rhasspy/piper-voices; в карточке репозитория указана MIT. Модель и JSON проверяются; перед публичным распространением всё равно требуется проверить MODEL_CARD и происхождение обучающих данных.");
+        AddPiperVoice("Dmitri", "ru_RU-dmitri-medium.onnx",
+            "9ed9941bac7373f2ec1be36627e0e71a349a59ca5522d4363fd50701db05193a",
+            "Мужской голос, medium. Репозиторий rhasspy/piper-voices; в карточке репозитория указана MIT. Для обучающего набора требуется сохранить атрибуцию CC BY 4.0; публичное включение — после проверки MODEL_CARD.");
+        AddPiperVoice("Irina", "ru_RU-irina-medium.onnx",
+            "4b728cb782e535c3042df35a7f29c08a720e72ceb3ad681d5bc786db4011fadd",
+            "Женский голос, medium. Официальный каталог rhasspy/piper-voices; репозиторий помечен MIT. До публичного включения проверить MODEL_CARD и происхождение датасета.");
+    }
+
+
+    private void AddPiperVoice(string voiceName, string fileName, string modelSha256, string licenseNote)
+    {
+        const string repo = "https://huggingface.co/rhasspy/piper-voices/resolve/main/ru/ru_RU/";
+        const string mirror = "https://hf-mirror.com/rhasspy/piper-voices/resolve/main/ru/ru_RU/";
+        var id = voiceName.ToLowerInvariant();
+        var folder = id + "/medium/";
+        var files = new List<DownloadFile>
+        {
+            new(fileName, repo + folder + fileName, mirror + folder + fileName, modelSha256),
+            new(fileName + ".json", repo + folder + fileName + ".json", mirror + folder + fileName + ".json", null)
+        };
+        catalog.Add(new DownloadItem($"Piper · русский голос {voiceName} medium",
+            licenseNote + " Файл ONNX проверяется по SHA-256, JSON — по структуре.",
+            Path.Combine(appRoot, "Models", "Piper"), files, "Piper"));
     }
 
     private void AddWhisper(string model, string file, string size, string relative)
@@ -197,7 +224,7 @@ public partial class ModelManagerWindow : Window
         "joiner.int8.onnx" => 4L*1024*1024,
         "tokens.txt" => 50L*1024,
         "ru_RU-ruslan-medium.onnx" => 40L*1024*1024,
-        "ru_RU-ruslan-medium.onnx.json" => 1024,
+        "ru_RU-ruslan-medium.onnx.json" => 1024,\n        "ru_RU-denis-medium.onnx" => 50L*1024*1024,\n        "ru_RU-dmitri-medium.onnx" => 50L*1024*1024,\n        "ru_RU-irina-medium.onnx" => 50L*1024*1024,\n        _ when name.EndsWith(".onnx.json", StringComparison.OrdinalIgnoreCase) => 1024,
         _ => 1024L*1024
     };
 
