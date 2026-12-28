@@ -36,9 +36,17 @@ function Get-TargetPath([string]$Root, [string]$Relative) {
     return $full
 }
 function Save-Journal($Journal, [string]$JournalPath) {
-    $Journal | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $JournalPath -Encoding UTF8
+    $Journal | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $JournalPath -Encoding UTF8 -Confirm:$false
 }
 function Restore-Transaction([string]$Root, [string]$TransactionRoot, $Records, [string]$JournalPath, $Journal) {
+    # Внутренние операции восстановления не должны запрашивать подтверждение по отдельности.
+    $ConfirmPreference = 'None'
+    if ($null -eq $Journal.PSObject.Properties['rolledBackUtc']) {
+        $Journal | Add-Member -NotePropertyName rolledBackUtc -NotePropertyValue $null
+    }
+    if ($null -eq $Journal.PSObject.Properties['recoveryErrors']) {
+        $Journal | Add-Member -NotePropertyName recoveryErrors -NotePropertyValue @()
+    }
     Write-Host "Восстанавливаю предыдущие файлы..."
     $errors = New-Object System.Collections.Generic.List[string]
     for ($i = $Records.Count - 1; $i -ge 0; $i--) {
