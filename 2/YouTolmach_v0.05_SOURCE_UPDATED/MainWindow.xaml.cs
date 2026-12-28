@@ -724,7 +724,7 @@ if (translated.Count == 0)
 
     private const string UpdateManifestUrl = "https://raw.githubusercontent.com/slonlite/one/bc89e67114f219e2074b2aa35152f3f9d6ea41b8/2/YouTolmach_Developer_Kit/Bootstrapper/manifest.update.json";
     private const string UpdateManifestSha256 = "165e2ff9042d6246119af3c7c310f6117e3ef0c95274b9541c64591cf42e563d";
-    private const string CurrentAppVersion = "0.5.0";
+    private const string CurrentAppVersion = "0.5.1";
 
     private async void CheckUpdatesButton_Click(object sender, RoutedEventArgs e)
     {
@@ -737,7 +737,7 @@ if (translated.Count == 0)
         try
         {
             using var client = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromSeconds(30) };
-            client.DefaultRequestHeaders.UserAgent.ParseAdd("YouTolmach-Updater/0.5.0");
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("YouTolmach-Updater/0.5.1");
             var manifestBytes = await client.GetByteArrayAsync(UpdateManifestUrl);
             var actualHash = Convert.ToHexString(
                 System.Security.Cryptography.SHA256.HashData(manifestBytes)).ToLowerInvariant();
