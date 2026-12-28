@@ -1,4 +1,4 @@
-﻿[CmdletBinding()]
+\uFEFF﻿[CmdletBinding()]
 param()
 $ErrorActionPreference = "Stop"
 Add-Type -AssemblyName System.IO.Compression
@@ -92,6 +92,47 @@ try {
     if ([IO.File]::ReadAllText($backupApp) -ne "old-app") {
         throw "Previous application file was not backed up."
     }
+    # Проверяем автоматический откат при реальной ошибке во время применения файлов.
+    $rollbackInstall = Join-Path $testRoot "RollbackInstalled"
+    $rollbackPackages = Join-Path $testRoot "RollbackPackages"
+    [IO.Directory]::CreateDirectory($rollbackInstall) | Out-Null
+    [IO.Directory]::CreateDirectory($rollbackPackages) | Out-Null
+    [IO.File]::WriteAllText((Join-Path $rollbackInstall "YouTolmach.exe"),"rollback-old-app")
+    $collisionDirectory = Join-Path $rollbackInstall "zz-blocked\collision.dat"
+    [IO.Directory]::CreateDirectory($collisionDirectory) | Out-Null
+
+    $rollbackNewApp = Join-Path $testRoot "rollback-new-app.exe"
+    $rollbackCollision = Join-Path $testRoot "rollback-collision.dat"
+    [IO.File]::WriteAllText($rollbackNewApp,"rollback-new-app")
+    [IO.File]::WriteAllText($rollbackCollision,"this-file-must-not-install")
+    $rollbackZip = Join-Path $rollbackPackages "app-core.zip"
+    $rollbackArchive = [IO.Compression.ZipFile]::Open($rollbackZip,[IO.Compression.ZipArchiveMode]::Create)
+    try {
+        [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($rollbackArchive,$rollbackNewApp,"YouTolmach.exe",[IO.Compression.CompressionLevel]::Optimal) | Out-Null
+        [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($rollbackArchive,$rollbackCollision,"zz-blocked/collision.dat",[IO.Compression.CompressionLevel]::Optimal) | Out-Null
+    } finally { $rollbackArchive.Dispose() }
+
+    $rollbackManifest = Join-Path $testRoot "rollback-manifest.update.json"
+    & $generator -PackageDirectory $rollbackPackages -ReleaseVersion "0.5.1-rollback-test" -OutputPath $rollbackManifest
+    $rollbackManifestHash = (Get-FileHash -LiteralPath $rollbackManifest -Algorithm SHA256).Hash
+    $rollbackErrorObserved = $false
+    try {
+        & $updater -InstallDirectory $rollbackInstall -ManifestPath $rollbackManifest -ManifestSha256 $rollbackManifestHash -PackageDirectory $rollbackPackages -Confirm:$false
+    } catch {
+        $rollbackErrorObserved = $true
+        Write-Host ("Ожидаемая ошибка применения поймана: {0}" -f $_.Exception.Message)
+    }
+    if (-not $rollbackErrorObserved) { throw "Fault-injection update unexpectedly succeeded; rollback was not exercised." }
+    if ([IO.File]::ReadAllText((Join-Path $rollbackInstall "YouTolmach.exe")) -ne "rollback-old-app") {
+        throw "Automatic rollback failed: the original application executable was not restored."
+    }
+    $rollbackJournals = @(Get-ChildItem -LiteralPath (Join-Path $rollbackInstall ".YouTolmach_Update") -Filter "transaction.json" -File -Recurse)
+    if ($rollbackJournals.Count -ne 1) { throw "Expected exactly one rollback transaction journal." }
+    $rollbackJournal = [IO.File]::ReadAllText($rollbackJournals[0].FullName) | ConvertFrom-Json
+    if ([string]$rollbackJournal.status -ne "rolledBack") {
+        throw "Failed update transaction was not marked rolledBack."
+    }
+
     Write-Host ""
     Write-Host "LOCAL UPDATE TEST PASSED" -ForegroundColor Green
     Write-Host "Existing application file replaced; new file installed; Output, Logs and Settings preserved."
