@@ -23,5 +23,12 @@ jobs:
           dotnet-version: "10.0.x"
       - name: Restore
         run: dotnet restore "2/YouTolmach_v0.05_SOURCE_UPDATED/YouTolmach.csproj"
-      - name: Build Release
-        run: dotnet build "2/YouTolmach_v0.05_SOURCE_UPDATED/YouTolmach.csproj" --configuration Release --no-restore
+      - name: Publish self-contained Windows x64
+        run: dotnet publish "2/YouTolmach_v0.05_SOURCE_UPDATED/YouTolmach.csproj" --configuration Release --runtime win-x64 --self-contained true --output "${{ github.workspace }}/publish/YouTolmach"
+      - name: Upload publish artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: YouTolmach-v0.5.1-win-x64
+          path: publish/YouTolmach/
+          if-no-files-found: error
+          retention-days: 14
