@@ -88,7 +88,7 @@ try {
     $summary = "Install YouTolmach $($manifest.releaseVersion); verified packages: $(@($manifest.packages).Count)."
     if (-not $PSCmdlet.ShouldProcess($root,$summary)) { return }
     & $updater -InstallDirectory $root -ManifestPath $manifestPath -ManifestSha256 $ManifestSha256 -PackageDirectory $packageDirectory -Confirm:$false
-    if ($LASTEXITCODE -and $LASTEXITCODE -ne 0) { throw "Local updater returned exit code $LASTEXITCODE." }
+    if (-not $?) { throw 'Local updater did not complete successfully.' }
     Write-Host 'Online update completed. Download cache retained for diagnostics.'
     Write-Host ("Cache: {0}" -f $work)
 } catch {
