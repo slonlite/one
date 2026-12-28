@@ -1,4 +1,4 @@
-﻿[CmdletBinding(SupportsShouldProcess=$true, ConfirmImpact="High")]
+[CmdletBinding(SupportsShouldProcess=$true, ConfirmImpact="High")]
 param(
     [Parameter(Mandatory=$true)][string]$InstallDirectory,
     [Parameter(Mandatory=$true)][string]$ManifestPath,
@@ -35,19 +35,72 @@ function Get-TargetPath([string]$Root, [string]$Relative) {
     }
     return $full
 }
-function Restore-Transaction([string]$Root, [string]$TransactionRoot, $Records) {
+function Save-Journal($Journal, [string]$JournalPath) {
+    $Journal | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $JournalPath -Encoding UTF8
+}
+function Restore-Transaction([string]$Root, [string]$TransactionRoot, $Records, [string]$JournalPath, $Journal) {
     Write-Host "Восстанавливаю предыдущие файлы..."
+    $errors = New-Object System.Collections.Generic.List[string]
     for ($i = $Records.Count - 1; $i -ge 0; $i--) {
         $record = $Records[$i]
-        $target = Get-TargetPath $Root $record.path
-        if ($record.existed) {
-            $backup = Join-Path $TransactionRoot ("backup\" + $record.path.Replace('/','\'))
-            if (Test-Path -LiteralPath $backup -PathType Leaf) {
-                [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($target)) | Out-Null
-                Copy-Item -LiteralPath $backup -Destination $target -Force
+        $target = Get-TargetPath $Root ([string]$record.path)
+        try {
+            if ([bool]$record.existed) {
+                $backup = Join-Path $TransactionRoot ("backup\" + ([string]$record.path).Replace('/','\'))
+                $originalHash = [string]$record.originalSha256
+                if (Test-Path -LiteralPath $backup -PathType Leaf) {
+                    if ([string]::IsNullOrWhiteSpace($originalHash) -or (Get-Hash $backup) -ne $originalHash) {
+                        throw "Резервная копия отсутствует или не прошла SHA-256: $backup"
+                    }
+                    $restoreTemp = $target + '.ytm-restore'
+                    [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($target)) | Out-Null
+                    Copy-Item -LiteralPath $backup -Destination $restoreTemp -Force
+                    if (Test-Path -LiteralPath $target -PathType Leaf) {
+                        $restoreBackup = $restoreTemp + '.replace-backup'
+                        [IO.File]::Replace($restoreTemp,$target,$restoreBackup)
+                        if (Test-Path -LiteralPath $restoreBackup) { Remove-Item -LiteralPath $restoreBackup -Force }
+                    } else {
+                        [IO.File]::Move($restoreTemp,$target)
+                    }
+                    if ((Get-Hash $target) -ne $originalHash) { throw "Контрольная сумма восстановленного файла не совпала: $($record.path)" }
+                } elseif (-not (Test-Path -LiteralPath $target -PathType Leaf) -or (Get-Hash $target) -ne $originalHash) {
+                    throw "Нет проверенной резервной копии для восстановления: $($record.path)"
+                }
+            } else {
+                if (Test-Path -LiteralPath $target -PathType Leaf) {
+                    $newHash = [string]$record.newSha256
+                    if ([string]::IsNullOrWhiteSpace($newHash) -or (Get-Hash $target) -ne $newHash) {
+                        throw "Новый файл изменён после прерванной транзакции; автоматическое удаление запрещено: $($record.path)"
+                    }
+                    Remove-Item -LiteralPath $target -Force
+                }
             }
-        } elseif (Test-Path -LiteralPath $target -PathType Leaf) {
-            Remove-Item -LiteralPath $target -Force
+            $record.status = 'rolledBack'
+            Save-Journal $Journal $JournalPath
+        } catch {
+            [void]$errors.Add(("{0}: {1}" -f $record.path,$_.Exception.Message))
+        }
+    }
+    if ($errors.Count -gt 0) {
+        $Journal.status = 'recovery-required'
+        $Journal.recoveryErrors = [string[]]$errors.ToArray()
+        Save-Journal $Journal $JournalPath
+        throw ("Не удалось полностью восстановить транзакцию. Резервные данные сохранены. " + ($errors -join '; '))
+    }
+    $Journal.status = 'rolledBack'
+    $Journal.rolledBackUtc = [DateTime]::UtcNow.ToString('o')
+    Save-Journal $Journal $JournalPath
+}
+function Recover-PendingTransactions([string]$Root) {
+    $updateRoot = Join-Path $Root '.YouTolmach_Update'
+    if (-not (Test-Path -LiteralPath $updateRoot -PathType Container)) { return }
+    $journals = @(Get-ChildItem -LiteralPath $updateRoot -Filter 'transaction.json' -File -Recurse)
+    foreach ($item in $journals) {
+        $journal = [IO.File]::ReadAllText($item.FullName,[Text.Encoding]::UTF8) | ConvertFrom-Json
+        if ([string]$journal.status -eq 'applying' -or [string]$journal.status -eq 'recovery-required') {
+            Write-Warning ("Найдена незавершённая транзакция {0}; выполняю восстановление." -f $item.DirectoryName)
+            Restore-Transaction $Root $item.DirectoryName @($journal.files) $item.FullName $journal
+            Write-Host ("Незавершённая транзакция восстановлена: {0}" -f $item.DirectoryName)
         }
     }
 }
@@ -99,6 +152,8 @@ if (-not (Test-Path -LiteralPath (Join-Path $root 'YouTolmach.exe') -PathType Le
 if (Get-Process -Name 'YouTolmach' -ErrorAction SilentlyContinue) {
     throw "Сначала полностью закройте YouTolmach. Обновление не должно выполняться во время перевода."
 }
+# Сначала автоматически завершаем откат транзакций, прерванных аварийным завершением/перезагрузкой.
+Recover-PendingTransactions $root
 $manifestFull = (Resolve-Path -LiteralPath $ManifestPath).Path
 if ((Get-Hash $manifestFull) -ne $ManifestSha256.ToLowerInvariant()) {
     throw "SHA-256 манифеста не совпал. Обновление отменено."
@@ -152,12 +207,17 @@ try {
     }
     $summary = "Релиз $($manifest.releaseVersion): будет заменено/добавлено файлов: $($records.Count)."
     if (-not $PSCmdlet.ShouldProcess($root,$summary)) { return }
+    # -Confirm должен спрашивать только один раз через ShouldProcess, а не для каждой внутренней операции.
+    $ConfirmPreference = 'None'
 
     $journalFiles = New-Object System.Collections.ArrayList
     foreach ($journalRecord in $records) {
         [void]$journalFiles.Add([pscustomobject]@{
             path=[string]$journalRecord.path
             existed=[bool]$journalRecord.existed
+            originalSha256=$(if ($journalRecord.existed) { Get-Hash (Get-TargetPath $root $journalRecord.path) } else { $null })
+            newSha256=(Get-Hash (Get-TargetPath $stageRoot $journalRecord.path))
+            status='pending'
         })
     }
     $journalProperties = @{
@@ -170,7 +230,7 @@ try {
     }
     $journal = New-Object PSObject -Property $journalProperties
     $journalPath = Join-Path $transactionRoot 'transaction.json'
-    $journal | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $journalPath -Encoding UTF8
+    Save-Journal $journal $journalPath
 
     foreach ($record in $records) {
         $target = Get-TargetPath $root $record.path
@@ -179,7 +239,12 @@ try {
             $backup = Join-Path $backupRoot ($record.path.Replace('/','\'))
             [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($backup)) | Out-Null
             Copy-Item -LiteralPath $target -Destination $backup
+            $expectedOldHash = [string](($journal.files | Where-Object { $_.path -eq $record.path } | Select-Object -First 1).originalSha256)
+            if ((Get-Hash $backup) -ne $expectedOldHash) { throw "Проверка резервной копии не пройдена: $($record.path)" }
         }
+        $journalRecord = $journal.files | Where-Object { $_.path -eq $record.path } | Select-Object -First 1
+        $journalRecord.status = 'applying'
+        Save-Journal $journal $journalPath
         [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($target)) | Out-Null
         $temporary = $target + '.ytm-new'
         Copy-Item -LiteralPath $staged -Destination $temporary -Force
@@ -196,6 +261,8 @@ try {
         } else {
             [IO.File]::Move($temporary,$target)
         }
+        $journalRecord.status = 'applied'
+        Save-Journal $journal $journalPath
     }
 
     foreach ($record in $records) {
@@ -208,7 +275,7 @@ try {
     }
     $journal.status = 'completed'
     $journal.completedUtc = [DateTime]::UtcNow.ToString('o')
-    $journal | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $journalPath -Encoding UTF8
+    Save-Journal $journal $journalPath
     $applied = $true
     Write-Host ""
     Write-Host "Обновление файлов завершено: YouTolmach $($manifest.releaseVersion)"
@@ -216,7 +283,7 @@ try {
     Write-Host "Пользовательские каталоги Output, Logs, Temp и настройки не изменялись."
 } catch {
     if ($records.Count -gt 0) {
-        try { Restore-Transaction $root $transactionRoot $records } catch {
+        try { Restore-Transaction $root $transactionRoot @($journal.files) $journalPath $journal } catch {
             Write-Error ("КРИТИЧЕСКИ: автоматический откат завершился ошибкой. Резервная копия сохранена в {0}. Ошибка: {1}" -f $transactionRoot,$_.Exception.Message)
         }
     }
