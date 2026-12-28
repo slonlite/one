@@ -84,7 +84,7 @@ $manifest = [ordered]@{
     packages = @($packages)
     notes = @(
         "Generated from local ZIP archives. Review package membership and license compliance before release.",
-        "This manifest is not digitally signed. Pin its SHA-256 in the updater until signature verification is implemented.",
+        "Sign this manifest with SIGN_UPDATE_MANIFEST.ps1 before publishing it.",
         "Only package files are updated. Files absent from the new manifest are not deleted."
     )
 }
