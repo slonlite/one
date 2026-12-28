@@ -22,12 +22,40 @@ function Assert-TrustedHttpsUrl([string]$Value) {
     return $uri
 }
 function Get-Download([string]$Url,[string]$Destination) {
-    $uri = Assert-TrustedHttpsUrl $Url
-    $response = Invoke-WebRequest -UseBasicParsing -Uri $uri.AbsoluteUri -OutFile $Destination -TimeoutSec 900
-    if (-not (Test-Path -LiteralPath $Destination -PathType Leaf)) { throw "Download did not create a file." }
-    $finalUri = $response.BaseResponse.ResponseUri
-    if ($null -eq $finalUri) { throw "Could not verify final download URL after redirects." }
-    [void](Assert-TrustedHttpsUrl $finalUri.AbsoluteUri)
+    $currentUri = Assert-TrustedHttpsUrl $Url
+    $maxRedirects = 10
+    for ($hop = 0; $hop -le $maxRedirects; $hop++) {
+        $request = [System.Net.HttpWebRequest]::Create($currentUri)
+        $request.Method = 'GET'
+        $request.AllowAutoRedirect = $false
+        $request.Timeout = 900000
+        $request.ReadWriteTimeout = 900000
+        $request.UserAgent = 'YouTolmach-Updater/1.0'
+        $response = $null
+        try {
+            $response = [System.Net.HttpWebResponse]$request.GetResponse()
+            $status = [int]$response.StatusCode
+            if ($status -in @(301,302,303,307,308)) {
+                $location = $response.Headers['Location']
+                if ([string]::IsNullOrWhiteSpace($location)) { throw 'Redirect response has no Location header.' }
+                if ($hop -ge $maxRedirects) { throw 'Too many download redirects.' }
+                $nextUri = [System.Uri]::new($currentUri,$location)
+                $currentUri = Assert-TrustedHttpsUrl $nextUri.AbsoluteUri
+                continue
+            }
+            if ($status -ne 200) { throw "Unexpected HTTP status: $status" }
+            [void](Assert-TrustedHttpsUrl $currentUri.AbsoluteUri)
+            $inputStream = $response.GetResponseStream()
+            $outputStream = [System.IO.File]::Open($Destination,[System.IO.FileMode]::Create,[System.IO.FileAccess]::Write,[System.IO.FileShare]::None)
+            try { $inputStream.CopyTo($outputStream) }
+            finally { $outputStream.Dispose(); $inputStream.Dispose() }
+            if (-not (Test-Path -LiteralPath $Destination -PathType Leaf)) { throw 'Download did not create a file.' }
+            return
+        } finally {
+            if ($null -ne $response) { $response.Dispose() }
+        }
+    }
+    throw 'Download redirect handling ended unexpectedly.'
 }
 
 $root = [IO.Path]::GetFullPath($InstallDirectory)
