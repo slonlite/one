@@ -722,6 +722,72 @@ if (translated.Count == 0)
         catch { }
     }
 
+    private const string UpdateManifestUrl = "https://raw.githubusercontent.com/slonlite/one/bc89e67114f219e2074b2aa35152f3f9d6ea41b8/2/YouTolmach_Developer_Kit/Bootstrapper/manifest.update.json";
+    private const string UpdateManifestSha256 = "165e2ff9042d6246119af3c7c310f6117e3ef0c95274b9541c64591cf42e563d";
+    private const string CurrentAppVersion = "0.5.0";
+
+    private async void CheckUpdatesButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (busy) return;
+
+        CheckUpdatesButton.IsEnabled = false;
+        StatusText.Text = "Проверка обновлений…";
+        Log("Проверяю манифест обновлений YouTolmach…");
+
+        try
+        {
+            using var client = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromSeconds(30) };
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("YouTolmach-Updater/0.5.0");
+            var manifestBytes = await client.GetByteArrayAsync(UpdateManifestUrl);
+            var actualHash = Convert.ToHexString(
+                System.Security.Cryptography.SHA256.HashData(manifestBytes)).ToLowerInvariant();
+
+            if (!string.Equals(actualHash, UpdateManifestSha256, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException("Контрольная сумма манифеста не совпала. Проверка остановлена.");
+
+            using var document = JsonDocument.Parse(manifestBytes);
+            var manifest = document.RootElement;
+            if (!manifest.TryGetProperty("schemaVersion", out var schema) || schema.GetInt32() != 1 ||
+                !manifest.TryGetProperty("product", out var product) || product.GetString() != "YouTolmach" ||
+                !manifest.TryGetProperty("releaseVersion", out var release))
+                throw new InvalidDataException("Манифест имеет неизвестный формат.");
+
+            if (!Version.TryParse(release.GetString(), out var remoteVersion) ||
+                !Version.TryParse(CurrentAppVersion, out var currentVersion))
+                throw new InvalidDataException("В манифесте указана некорректная версия.");
+
+            if (remoteVersion > currentVersion)
+            {
+                Log($"Доступна новая версия YouTolmach {remoteVersion} (установлена {currentVersion}).");
+                var answer = MessageBox.Show(this,
+                    $"Доступна версия YouTolmach {remoteVersion}.\nУстановлена версия {currentVersion}.\n\n" +
+                    "Откройте страницу релиза, чтобы ознакомиться с обновлением.",
+                    "Доступно обновление", MessageBoxButton.OKCancel, MessageBoxImage.Information);
+                if (answer == MessageBoxResult.OK)
+                    Process.Start(new ProcessStartInfo("https://github.com/slonlite/one/releases") { UseShellExecute = true });
+            }
+            else
+            {
+                Log($"Установлена актуальная версия YouTolmach {currentVersion}.");
+                MessageBox.Show(this, $"Установлена актуальная версия YouTolmach {currentVersion}.",
+                    "Проверка обновлений", MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+
+            StatusText.Text = "Проверка обновлений завершена.";
+        }
+        catch (Exception ex)
+        {
+            Log("Проверка обновлений не выполнена: " + ex.Message);
+            StatusText.Text = "Не удалось проверить обновления.";
+            MessageBox.Show(this, "Не удалось проверить обновления.\n\n" + ex.Message,
+                "YouTolmach", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+        finally
+        {
+            CheckUpdatesButton.IsEnabled = true;
+        }
+    }
+
     private void ModelsButton_Click(object s, RoutedEventArgs e)
     {
         var w = new ModelManagerWindow(root) { Owner = this };
