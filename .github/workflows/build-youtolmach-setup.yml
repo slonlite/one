@@ -1,6 +1,10 @@
 name: Build YouTolmach Setup
 
 on:
+  push:
+    paths:
+      - ".github/workflows/build-youtolmach-setup.yml"
+      - "2/YouTolmach_Developer_Kit/Bootstrapper/SetupLauncher.cs"
   workflow_dispatch:
     inputs:
       release_tag:
