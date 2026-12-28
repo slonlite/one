@@ -722,8 +722,9 @@ if (translated.Count == 0)
         catch { }
     }
 
-    private const string UpdateManifestUrl = "https://raw.githubusercontent.com/slonlite/one/bc89e67114f219e2074b2aa35152f3f9d6ea41b8/2/YouTolmach_Developer_Kit/Bootstrapper/manifest.update.json";
-    private const string UpdateManifestSha256 = "165e2ff9042d6246119af3c7c310f6117e3ef0c95274b9541c64591cf42e563d";
+    private const string UpdateManifestUrl = "https://raw.githubusercontent.com/slonlite/one/main/2/YouTolmach_Developer_Kit/Bootstrapper/manifest.update.json";
+    private const string UpdateManifestSignatureUrl = "https://raw.githubusercontent.com/slonlite/one/main/2/YouTolmach_Developer_Kit/Bootstrapper/manifest.update.json.sig";
+    private const string UpdateManifestPublicKeyXml = "<RSAKeyValue><Modulus>oat2lvRQlL3LGuCKu6J7tCekz3D9PX6U9gsNweKUDTYgW0vHo70o+mBEZ7X59R/tCLsJEi4ReqeBCQSPNX9dl+hdQFuRBYsmMm7+j8wY5OkfZqzYpzPPlGOnMv7mSx8bcPT9Z9oa5WuVcbDokWVAkIOADbhpQ+MQZHyqHagx33MMX7kzX/VYQ9pZs6JpmJuz3HMs1Y6ZJhSIGwKltYLNByCej+FoYaIxHUl625v93Jxa+ugGjcYBF4Z3Wk1PnZF4VqB0a9ML27P6W+TZ5d90tfcqVMQGhoNIYHLTg0j+dtRmxA85Q1DnPWRn0xe0jNiAMwiNTnt1VyBbhryFfnRjsEdqCZt4Q0A00T+IF6RldXQdwbYCF1pp7U7/2kX2pw2CswTG3ESrOgJL1IqYuztJlTzCM4Zza4pMzMyZ+pkHY09mgDzth4JCA4VFI7V+zDCfO0BoYiJ7r+QXoPrUnVsJS4Nr5RNp81GicdnebXa67MpZiRBZac+C2zWcjCMKSZzp</Modulus><Exponent>AQAB</Exponent></RSAKeyValue>";
     private const string CurrentAppVersion = "0.5.1";
 
     private async void CheckUpdatesButton_Click(object sender, RoutedEventArgs e)
@@ -739,11 +740,18 @@ if (translated.Count == 0)
             using var client = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromSeconds(30) };
             client.DefaultRequestHeaders.UserAgent.ParseAdd("YouTolmach-Updater/0.5.1");
             var manifestBytes = await client.GetByteArrayAsync(UpdateManifestUrl);
-            var actualHash = Convert.ToHexString(
-                System.Security.Cryptography.SHA256.HashData(manifestBytes)).ToLowerInvariant();
+            var signatureText = (await client.GetStringAsync(UpdateManifestSignatureUrl)).Trim();
+            byte[] signatureBytes;
+            try { signatureBytes = Convert.FromBase64String(signatureText); }
+            catch (FormatException) { throw new InvalidDataException("Подпись манифеста имеет неверный формат."); }
 
-            if (!string.Equals(actualHash, UpdateManifestSha256, StringComparison.OrdinalIgnoreCase))
-                throw new InvalidDataException("Контрольная сумма манифеста не совпала. Проверка остановлена.");
+            using (var verifier = new System.Security.Cryptography.RSACryptoServiceProvider())
+            {
+                verifier.FromXmlString(UpdateManifestPublicKeyXml);
+                var oid = System.Security.Cryptography.CryptoConfig.MapNameToOID("SHA256");
+                if (!verifier.VerifyData(manifestBytes, oid, signatureBytes))
+                    throw new InvalidDataException("Цифровая подпись манифеста недействительна. Проверка остановлена.");
+            }
 
             using var document = JsonDocument.Parse(manifestBytes);
             var manifest = document.RootElement;
