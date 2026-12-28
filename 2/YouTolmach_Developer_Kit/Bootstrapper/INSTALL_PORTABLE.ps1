@@ -135,14 +135,16 @@ function Download-VerifiedPackage($Package, [string]$DownloadRoot) {
 function Expand-VerifiedPackage([string]$ZipPath, $Package, [string]$StageRoot, [hashtable]$SeenPaths) {
     $expected = @{}
     foreach ($item in @($Package.files)) {
-        $key = ([string]$item).Replace('\','/').ToLowerInvariant()
-        if ($expected.ContainsKey($key)) { throw "Duplicate path in manifest package $($Package.id): $item" }
-        $expected[$key] = $true
+        $relative = if ($item -is [string]) { [string]$item } else { [string]$item.path }
+        if ([string]::IsNullOrWhiteSpace($relative)) { throw "Invalid file entry in manifest package $($Package.id)." }
+        $key = $relative.Replace('\','/').ToLowerInvariant()
+        if ($expected.ContainsKey($key)) { throw "Duplicate path in manifest package $($Package.id): $relative" }
+        $expected[$key] = $item
     }
 
     $archive = [IO.Compression.ZipFile]::OpenRead($ZipPath)
     try {
-        $actual = @()
+        $actual = @{}
         foreach ($entry in $archive.Entries) {
             if ([string]::IsNullOrEmpty($entry.Name)) { continue }
             $key = $entry.FullName.Replace('\','/').ToLowerInvariant()
@@ -156,10 +158,21 @@ function Expand-VerifiedPackage([string]$ZipPath, $Package, [string]$StageRoot, 
             $sourceStream = $entry.Open()
             $targetStream = [IO.File]::Open($destination, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write, [IO.FileShare]::None)
             try { $sourceStream.CopyTo($targetStream) } finally { $targetStream.Dispose(); $sourceStream.Dispose() }
-            $actual += $key
+
+            $spec = $expected[$key]
+            if ($spec -isnot [string]) {
+                $actualLength = [int64](Get-Item -LiteralPath $destination).Length
+                if ($null -ne $spec.sizeBytes -and $actualLength -ne [int64]$spec.sizeBytes) {
+                    throw "Extracted file size mismatch: $($entry.FullName)"
+                }
+                if ($spec.sha256 -and (Get-Sha256 $destination) -ne ([string]$spec.sha256).ToLowerInvariant()) {
+                    throw "Extracted file SHA-256 mismatch: $($entry.FullName)"
+                }
+            }
+            $actual[$key] = $true
         }
         foreach ($key in $expected.Keys) {
-            if ($actual -notcontains $key) { throw "Package $($Package.id) is missing expected file: $key" }
+            if (-not $actual.ContainsKey($key)) { throw "Package $($Package.id) is missing expected file: $key" }
         }
     } finally { $archive.Dispose() }
 }
