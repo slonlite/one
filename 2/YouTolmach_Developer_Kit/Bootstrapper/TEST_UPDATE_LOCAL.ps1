@@ -85,10 +85,22 @@ try {
     if ([string]$recoveryJournal.status -ne "rolledBack") {
         throw "Interrupted transaction journal was not marked rolledBack."
     }
-    $backupDirs = @(Get-ChildItem -LiteralPath (Join-Path $install ".YouTolmach_Update") -Directory)
-    if ($backupDirs.Count -eq 0) { throw "Updater did not retain transaction backup." }
-    $backupApp = Join-Path $backupDirs[0].FullName "backup\YouTolmach.exe"
-    if (-not (Test-Path -LiteralPath $backupApp -PathType Leaf) -or [IO.File]::ReadAllText($backupApp) -ne "old-app") {
+    $backupAppMatches = @(Get-ChildItem -LiteralPath (Join-Path $install ".YouTolmach_Update") -Filter "YouTolmach.exe" -File -Recurse |
+        Where-Object { $_.FullName -match '[\\/]backup[\\/]YouTolmach\.exe
+    Write-Host ""
+    Write-Host "LOCAL UPDATE TEST PASSED" -ForegroundColor Green
+    Write-Host "Existing application file replaced; new file installed; Output, Logs and Settings preserved."
+    Write-Host "Backup of the replaced application file retained."
+    Write-Host "Interrupted transaction recovered automatically before the new update."
+} finally {
+    if (Test-Path -LiteralPath $testRoot) {
+        Remove-Item -LiteralPath $testRoot -Recurse -Force -ErrorAction SilentlyContinue
+    }
+}
+ })
+    if ($backupAppMatches.Count -eq 0) { throw "Updater did not retain transaction backup." }
+    $backupApp = $backupAppMatches[0].FullName
+    if ([IO.File]::ReadAllText($backupApp) -ne "old-app") {
         throw "Previous application file was not backed up."
     }
     Write-Host ""
