@@ -1,9 +1,10 @@
-[CmdletBinding(SupportsShouldProcess=$true, ConfirmImpact="High")]
+[CmdletBinding()]
 param(
     [Parameter(Mandatory=$true)][string]$InstallDirectory,
     [Parameter(Mandatory=$true)][ValidatePattern('^https://')][string]$ManifestUrl,
     [Parameter(Mandatory=$true)][ValidatePattern('^[A-Fa-f0-9]{64}$')][string]$ManifestSha256,
     [Parameter(Mandatory=$true)][ValidatePattern('^https://')][string]$ManifestSignatureUrl,
+    [switch]$VerifyOnly,
     [string]$CacheDirectory = (Join-Path $env:LOCALAPPDATA 'YouTolmach\UpdateCache')
 )
 
@@ -131,7 +132,11 @@ try {
     }
 
     $summary = "Install YouTolmach $($manifest.releaseVersion); verified packages: $(@($manifest.packages).Count)."
-    if (-not $PSCmdlet.ShouldProcess($root,$summary)) { return }
+    if ($VerifyOnly) {
+        Write-Host "VERIFY ONLY: $summary"
+        Write-Host "All downloads and integrity checks completed. Installation was not started."
+        return
+    }
     & $updater -InstallDirectory $root -ManifestPath $manifestPath -ManifestSha256 $ManifestSha256 -ManifestSignaturePath $signaturePath -PackageDirectory $packageDirectory -Confirm:$false
     if (-not $?) { throw 'Local updater did not complete successfully.' }
     Write-Host 'Online update completed. Download cache retained for diagnostics.'
