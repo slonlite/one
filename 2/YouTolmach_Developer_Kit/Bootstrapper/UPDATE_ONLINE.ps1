@@ -2,7 +2,9 @@
 param(
     [Parameter(Mandatory=$true)][string]$InstallDirectory,
     [Parameter(Mandatory=$true)][ValidatePattern('^https://')][string]$ManifestUrl,
-    [Parameter(Mandatory=$true)][ValidatePattern('^[A-Fa-f0-9]{64} = (Join-Path $env:LOCALAPPDATA 'YouTolmach\\UpdateCache')
+    [Parameter(Mandatory=$true)][ValidatePattern('^[A-Fa-f0-9]{64}$')][string]$ManifestSha256,
+    [Parameter(Mandatory=$true)][ValidatePattern('^https://')][string]$ManifestSignatureUrl,
+    [string]$CacheDirectory = (Join-Path $env:LOCALAPPDATA 'YouTolmach\UpdateCache')
 )
 
 $ErrorActionPreference = 'Stop'
