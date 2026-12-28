@@ -282,7 +282,7 @@ try {
     Write-Host "Резервная копия сохранена: $transactionRoot"
     Write-Host "Пользовательские каталоги Output, Logs, Temp и настройки не изменялись."
 } catch {
-    if ($records.Count -gt 0) {
+    if ($records.Count -gt 0 -and $null -ne $journal) {
         try { Restore-Transaction $root $transactionRoot @($journal.files) $journalPath $journal } catch {
             Write-Error ("КРИТИЧЕСКИ: автоматический откат завершился ошибкой. Резервная копия сохранена в {0}. Ошибка: {1}" -f $transactionRoot,$_.Exception.Message)
         }
