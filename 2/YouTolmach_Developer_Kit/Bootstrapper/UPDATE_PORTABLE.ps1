@@ -207,7 +207,8 @@ try {
         Expand-CheckedPackage $package $zip $stageRoot
     }
 
-    $files = Get-ChildItem -LiteralPath $stageRoot -File -Recurse
+    # Стабильный порядок применения делает транзакцию предсказуемой и упрощает диагностику.
+    $files = @(Get-ChildItem -LiteralPath $stageRoot -File -Recurse | Sort-Object FullName)
     foreach ($newFile in $files) {
         $relative = $newFile.FullName.Substring($stageRoot.TrimEnd('\').Length + 1).Replace('\','/')
         $target = Get-TargetPath $root $relative
