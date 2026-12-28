@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "product": "YouTolmach",
+  "releaseVersion": "0.5.1-online-hash-test",
+  "releaseChannel": "test",
+  "packages": [
+    {
+      "id": "app-core",
+      "version": "0.5.1-online-hash-test",
+      "fileName": "app-core.zip",
+      "sizeBytes": 64612805,
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "downloadUrl": "https://github.com/slonlite/one/releases/download/untagged-9da4b9be892c363b760e/app-core.zip"
+    }
+  ],
+  "notes": [
+    "TEST ONLY: package SHA-256 intentionally incorrect. Must be rejected before local updater starts."
+  ]
+}
