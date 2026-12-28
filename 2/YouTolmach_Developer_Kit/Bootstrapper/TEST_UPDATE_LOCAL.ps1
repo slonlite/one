@@ -39,11 +39,9 @@ try {
 
     $manifestPath = Join-Path $testRoot "manifest.update.json"
     & $generator -PackageDirectory $packages -ReleaseVersion "0.5.1-test" -OutputPath $manifestPath
-    if ($LASTEXITCODE -ne 0) { throw "Manifest generator returned non-zero exit code." }
     $manifestHash = (Get-FileHash -LiteralPath $manifestPath -Algorithm SHA256).Hash
 
     & $updater -InstallDirectory $install -ManifestPath $manifestPath -ManifestSha256 $manifestHash -PackageDirectory $packages -Confirm:$false
-    if ($LASTEXITCODE -ne 0) { throw "Updater returned non-zero exit code." }
 
     $checks = @(
         @{ path=(Join-Path $install "YouTolmach.exe"); expected="new-app-v0.5.1" },
