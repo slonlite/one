@@ -65,7 +65,7 @@ try {
     & $generator -PackageDirectory $packages -ReleaseVersion "0.5.1-test" -OutputPath $manifestPath
     $manifestHash = (Get-FileHash -LiteralPath $manifestPath -Algorithm SHA256).Hash
 
-    & $updater -InstallDirectory $install -ManifestPath $manifestPath -ManifestSha256 $manifestHash -PackageDirectory $packages -Confirm:$false
+    & $updater -InstallDirectory $install -ManifestPath $manifestPath -ManifestSha256 $manifestHash -PackageDirectory $packages -Confirm
 
     $checks = @(
         @{ path=(Join-Path $install "YouTolmach.exe"); expected="new-app-v0.5.1" },
