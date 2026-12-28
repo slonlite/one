@@ -138,6 +138,7 @@ try {
     Write-Host "Existing application file replaced; new file installed; Output, Logs and Settings preserved."
     Write-Host "Backup of the replaced application file retained."
     Write-Host "Interrupted transaction recovered automatically before the new update."
+    Write-Host "Automatic rollback after an in-progress update failure verified."
 } finally {
     if (Test-Path -LiteralPath $testRoot) {
         Remove-Item -LiteralPath $testRoot -Recurse -Force -ErrorAction SilentlyContinue
