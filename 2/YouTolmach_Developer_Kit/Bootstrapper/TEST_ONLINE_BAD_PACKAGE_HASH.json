@@ -8,12 +8,12 @@
       "id": "app-core",
       "version": "0.5.1-online-hash-test",
       "fileName": "app-core.zip",
-      "sizeBytes": 64612805,
+      "sizeBytes": 44,
       "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
-      "downloadUrl": "https://github.com/slonlite/one/releases/download/untagged-9da4b9be892c363b760e/app-core.zip"
+      "downloadUrl": "https://raw.githubusercontent.com/slonlite/one/2228ed35df1ec47186305630a62287b2b33b2852/2/YouTolmach_Developer_Kit/Bootstrapper/TEST_ONLINE_PACKAGE_PAYLOAD.txt"
     }
   ],
   "notes": [
-    "TEST ONLY: package SHA-256 intentionally incorrect. Must be rejected before local updater starts."
+    "TEST ONLY: payload is intentionally not a ZIP and has an intentionally incorrect SHA-256. The downloader must reject it by hash before invoking the local updater."
   ]
 }
