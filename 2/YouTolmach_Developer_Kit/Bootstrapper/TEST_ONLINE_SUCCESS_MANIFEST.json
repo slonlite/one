@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "product": "YouTolmach",
+  "releaseVersion": "0.5.1-online-success-test",
+  "releaseChannel": "test",
+  "packages": [
+    {
+      "id": "online-test",
+      "version": "0.5.1-online-success-test",
+      "fileName": "online-test.zip",
+      "sizeBytes": 182,
+      "sha256": "1cbafaed2e7f6bc2406301558094ad3c17ec1759edcd75df2ecf3a1e9e071a3e",
+      "downloadUrl": "https://raw.githubusercontent.com/slonlite/one/main/2/YouTolmach_Developer_Kit/Bootstrapper/online-test.zip",
+      "files": [
+        {
+          "path": "ONLINE_UPDATE_TEST.txt",
+          "sizeBytes": 39,
+          "sha256": "d49b122c4fc7d831c240f0ece74f14c60291b0d0bebbe6d76d21380d2a7badce"
+        }
+      ]
+    }
+  ],
+  "notes": [
+    "TEST ONLY: adds ONLINE_UPDATE_TEST.txt to a separate test installation. No application files are replaced."
+  ]
+}
