@@ -165,6 +165,7 @@ try {
         releaseVersion=[string]$manifest.releaseVersion
         startedUtc=[DateTime]::UtcNow.ToString('o')
         status='applying'
+        completedUtc=$null
         files=[object[]]$journalFiles.ToArray()
     }
     $journal = New-Object PSObject -Property $journalProperties
