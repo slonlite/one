@@ -63,12 +63,13 @@ foreach ($zip in $zipFiles) {
     } finally { $archive.Dispose() }
     if ($fileItems.Count -eq 0) { throw "Package contains no files: $($zip.Name)" }
 
+    $zipHash = Get-Hash $zip.FullName
     $packages += [ordered]@{
         id = $id
         version = $ReleaseVersion
         fileName = $zip.Name
         sizeBytes = [int64]$zip.Length
-        sha256 = Get-Hash $zip.FullName
+        sha256 = $zipHash
         files = @($fileItems)
     }
     Write-Host ("{0}: {1} files, {2:N0} bytes, SHA256 {3}" -f $zip.Name,$fileItems.Count,$zip.Length,(Get-Hash $zip.FullName))
