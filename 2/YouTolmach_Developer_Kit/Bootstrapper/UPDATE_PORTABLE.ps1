@@ -37,7 +37,8 @@ function Get-TargetPath([string]$Root, [string]$Relative) {
 }
 function Restore-Transaction([string]$Root, [string]$TransactionRoot, $Records) {
     Write-Host "Восстанавливаю предыдущие файлы..."
-    foreach ($record in @($Records | Select-Object -Reverse)) {
+    for ($i = $Records.Count - 1; $i -ge 0; $i--) {
+        $record = $Records[$i]
         $target = Get-TargetPath $Root $record.path
         if ($record.existed) {
             $backup = Join-Path $TransactionRoot ("backup\" + $record.path.Replace('/','\'))
