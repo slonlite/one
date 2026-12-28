@@ -1,4 +1,4 @@
-[CmdletBinding()]
+﻿[CmdletBinding()]
 param()
 $ErrorActionPreference = "Stop"
 Add-Type -AssemblyName System.IO.Compression
