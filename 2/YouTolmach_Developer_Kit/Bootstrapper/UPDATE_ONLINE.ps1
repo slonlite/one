@@ -22,6 +22,8 @@ function Assert-TrustedHttpsUrl([string]$Value) {
     return $uri
 }
 function Get-Download([string]$Url,[string]$Destination) {
+    # -WhatIf applies only to installation, not to downloading and verification.
+    $WhatIfPreference = $false
     $currentUri = Assert-TrustedHttpsUrl $Url
     $maxRedirects = 10
     for ($hop = 0; $hop -le $maxRedirects; $hop++) {
