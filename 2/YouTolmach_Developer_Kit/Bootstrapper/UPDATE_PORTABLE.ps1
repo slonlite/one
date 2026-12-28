@@ -2,7 +2,9 @@
 param(
     [Parameter(Mandatory=$true)][string]$InstallDirectory,
     [Parameter(Mandatory=$true)][string]$ManifestPath,
-    [Parameter(Mandatory=$true)][ValidatePattern('^[A-Fa-f0-9]{64}
+    [Parameter(Mandatory=$true)][ValidatePattern('^[A-Fa-f0-9]{64}$')][string]$ManifestSha256,
+    [Parameter(Mandatory=$true)][string]$ManifestSignaturePath,
+    [Parameter(Mandatory=$true)][string]$PackageDirectory
 )
 
 $ErrorActionPreference = "Stop"
