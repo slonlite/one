@@ -1,0 +1,48 @@
+name: Build YouTolmach Setup
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Existing GitHub release tag to attach the installer to
+        required: true
+        default: v0.5.0
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download pinned installer script and calculate SHA-256
+        shell: pwsh
+        run: |
+          $url = "https://raw.githubusercontent.com/slonlite/one/6ea82d12c219781e95525fcfe14afcf7da204923/2/YouTolmach_Developer_Kit/Bootstrapper/INSTALL_PORTABLE.ps1"
+          Invoke-WebRequest -UseBasicParsing $url -OutFile "$env:RUNNER_TEMP\INSTALL_PORTABLE.ps1"
+          $hash = (Get-FileHash "$env:RUNNER_TEMP\INSTALL_PORTABLE.ps1" -Algorithm SHA256).Hash.ToLowerInvariant()
+          $src = Get-Content "2/YouTolmach_Developer_Kit/Bootstrapper/SetupLauncher.cs" -Raw
+          $src = $src.Replace("__SCRIPT_SHA256__", $hash)
+          Set-Content "2/YouTolmach_Developer_Kit/Bootstrapper/SetupLauncher.build.cs" -Value $src -Encoding UTF8
+          "SCRIPT_SHA256=$hash" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Compile standalone Windows installer
+        shell: pwsh
+        run: |
+          $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          if (!(Test-Path $csc)) { throw "Windows .NET Framework C# compiler not found." }
+          & $csc /nologo /target:winexe /platform:anycpu /optimize+ /out:YouTolmach_Setup.exe /reference:System.dll /reference:System.Windows.Forms.dll "2/YouTolmach_Developer_Kit/Bootstrapper/SetupLauncher.build.cs"
+          if ($LASTEXITCODE -ne 0) { throw "Installer compilation failed." }
+          Get-FileHash YouTolmach_Setup.exe -Algorithm SHA256 | Format-List
+
+      - name: Upload installer to existing GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          $tag = "${{ inputs.release_tag }}"
+          gh release view $tag | Out-Null
+          gh release upload $tag YouTolmach_Setup.exe --clobber
