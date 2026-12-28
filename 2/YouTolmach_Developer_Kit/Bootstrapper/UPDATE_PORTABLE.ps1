@@ -57,6 +57,7 @@ function Restore-Transaction([string]$Root, [string]$TransactionRoot, $Records, 
                     Copy-Item -LiteralPath $backup -Destination $restoreTemp -Force
                     if (Test-Path -LiteralPath $target -PathType Leaf) {
                         $restoreBackup = $restoreTemp + '.replace-backup'
+                        if (Test-Path -LiteralPath $restoreBackup) { Remove-Item -LiteralPath $restoreBackup -Force }
                         [IO.File]::Replace($restoreTemp,$target,$restoreBackup)
                         if (Test-Path -LiteralPath $restoreBackup) { Remove-Item -LiteralPath $restoreBackup -Force }
                     } else {
