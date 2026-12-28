@@ -153,11 +153,21 @@ try {
     $summary = "Релиз $($manifest.releaseVersion): будет заменено/добавлено файлов: $($records.Count)."
     if (-not $PSCmdlet.ShouldProcess($root,$summary)) { return }
 
-    $journal = [pscustomobject]@{
-        product='YouTolmach'; releaseVersion=[string]$manifest.releaseVersion
-        startedUtc=[DateTime]::UtcNow.ToString('o'); status='applying'
-        files=$records.ToArray()
+    $journalFiles = New-Object System.Collections.ArrayList
+    foreach ($journalRecord in $records) {
+        [void]$journalFiles.Add([pscustomobject]@{
+            path=[string]$journalRecord.path
+            existed=[bool]$journalRecord.existed
+        })
     }
+    $journalProperties = @{
+        product='YouTolmach'
+        releaseVersion=[string]$manifest.releaseVersion
+        startedUtc=[DateTime]::UtcNow.ToString('o')
+        status='applying'
+        files=[object[]]$journalFiles.ToArray()
+    }
+    $journal = New-Object PSObject -Property $journalProperties
     $journalPath = Join-Path $transactionRoot 'transaction.json'
     $journal | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $journalPath -Encoding UTF8
 
