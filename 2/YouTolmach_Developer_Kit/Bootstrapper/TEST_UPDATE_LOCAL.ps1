@@ -1,5 +1,7 @@
-﻿[CmdletBinding()]
-param()
+[CmdletBinding()]
+param(
+    [string]$PrivateKeyPath = (Join-Path $env:USERPROFILE "Documents\\YouTolmachSigning\\private-key.xml")
+)
 $ErrorActionPreference = "Stop"
 Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
@@ -9,6 +11,18 @@ $generator = Join-Path $bootstrapper "GENERATE_UPDATE_MANIFEST.ps1"
 $updater = Join-Path $bootstrapper "UPDATE_PORTABLE.ps1"
 foreach ($required in @($generator,$updater)) {
     if (-not (Test-Path -LiteralPath $required -PathType Leaf)) { throw "Required script missing: $required" }
+}
+if (-not (Test-Path -LiteralPath $PrivateKeyPath -PathType Leaf)) { throw "RSA private key not found: $PrivateKeyPath" }
+function New-TestSignature([string]$Manifest,[string]$SignaturePath) {
+    $rsa = New-Object System.Security.Cryptography.RSACryptoServiceProvider
+    try {
+        $rsa.FromXmlString([IO.File]::ReadAllText($PrivateKeyPath))
+        $oid = [Security.Cryptography.CryptoConfig]::MapNameToOID('SHA256')
+        $bytes = [IO.File]::ReadAllBytes($Manifest)
+        $sig = $rsa.SignData($bytes,$oid)
+        if (-not $rsa.VerifyData($bytes,$oid,$sig)) { throw "Test manifest signature self-check failed." }
+        [IO.File]::WriteAllText($SignaturePath,[Convert]::ToBase64String($sig),(New-Object Text.ASCIIEncoding))
+    } finally { $rsa.Dispose() }
 }
 $testRoot = Join-Path ([IO.Path]::GetTempPath()) ("YouTolmach-Update-Test-" + [Guid]::NewGuid().ToString("N"))
 $install = Join-Path $testRoot "Installed"
@@ -64,8 +78,10 @@ try {
     $manifestPath = Join-Path $testRoot "manifest.update.json"
     & $generator -PackageDirectory $packages -ReleaseVersion "0.5.1-test" -OutputPath $manifestPath
     $manifestHash = (Get-FileHash -LiteralPath $manifestPath -Algorithm SHA256).Hash
+    $manifestSignature = $manifestPath + ".sig"
+    New-TestSignature $manifestPath $manifestSignature
 
-    & $updater -InstallDirectory $install -ManifestPath $manifestPath -ManifestSha256 $manifestHash -PackageDirectory $packages -Confirm
+    & $updater -InstallDirectory $install -ManifestPath $manifestPath -ManifestSha256 $manifestHash -ManifestSignaturePath $manifestSignature -PackageDirectory $packages -Confirm
 
     $checks = @(
         @{ path=(Join-Path $install "YouTolmach.exe"); expected="new-app-v0.5.1" },
@@ -115,9 +131,11 @@ try {
     $rollbackManifest = Join-Path $testRoot "rollback-manifest.update.json"
     & $generator -PackageDirectory $rollbackPackages -ReleaseVersion "0.5.1-rollback-test" -OutputPath $rollbackManifest
     $rollbackManifestHash = (Get-FileHash -LiteralPath $rollbackManifest -Algorithm SHA256).Hash
+    $rollbackSignature = $rollbackManifest + ".sig"
+    New-TestSignature $rollbackManifest $rollbackSignature
     $rollbackErrorObserved = $false
     try {
-        & $updater -InstallDirectory $rollbackInstall -ManifestPath $rollbackManifest -ManifestSha256 $rollbackManifestHash -PackageDirectory $rollbackPackages -Confirm:$false
+        & $updater -InstallDirectory $rollbackInstall -ManifestPath $rollbackManifest -ManifestSha256 $rollbackManifestHash -ManifestSignaturePath $rollbackSignature -PackageDirectory $rollbackPackages -Confirm:$false
     } catch {
         $rollbackErrorObserved = $true
         Write-Host ("Ожидаемая ошибка применения поймана: {0}" -f $_.Exception.Message)
