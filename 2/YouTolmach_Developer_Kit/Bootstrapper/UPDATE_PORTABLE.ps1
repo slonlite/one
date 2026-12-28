@@ -183,7 +183,15 @@ try {
         $temporary = $target + '.ytm-new'
         Copy-Item -LiteralPath $staged -Destination $temporary -Force
         if (Test-Path -LiteralPath $target -PathType Leaf) {
-            [IO.File]::Replace($temporary,$target,$null)
+            # File.Replace in .NET Framework requires a valid backup path; null is not accepted.
+            $replaceBackup = $temporary + '.replace-backup'
+            if (Test-Path -LiteralPath $replaceBackup) {
+                Remove-Item -LiteralPath $replaceBackup -Force
+            }
+            [IO.File]::Replace($temporary,$target,$replaceBackup)
+            if (Test-Path -LiteralPath $replaceBackup) {
+                Remove-Item -LiteralPath $replaceBackup -Force
+            }
         } else {
             [IO.File]::Move($temporary,$target)
         }
