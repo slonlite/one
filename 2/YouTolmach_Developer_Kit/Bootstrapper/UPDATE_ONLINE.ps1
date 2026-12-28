@@ -16,7 +16,7 @@ function Assert-TrustedHttpsUrl([string]$Value) {
     $uri = $null
     if (-not [Uri]::TryCreate($Value,[UriKind]::Absolute,[ref]$uri)) { throw "Invalid download URL." }
     if ($uri.Scheme -ne 'https' -or -not [string]::IsNullOrEmpty($uri.UserInfo)) { throw "Only credential-free HTTPS URLs are allowed." }
-    $allowed = @('github.com','objects.githubusercontent.com','release-assets.githubusercontent.com')
+    $allowed = @('github.com','raw.githubusercontent.com','objects.githubusercontent.com','release-assets.githubusercontent.com')
     if ($allowed -notcontains $uri.DnsSafeHost.ToLowerInvariant()) { throw "Download host is not allow-listed: $($uri.DnsSafeHost)" }
     return $uri
 }
