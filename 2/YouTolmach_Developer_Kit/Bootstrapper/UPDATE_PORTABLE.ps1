@@ -156,7 +156,7 @@ try {
     $journal = [pscustomobject]@{
         product='YouTolmach'; releaseVersion=[string]$manifest.releaseVersion
         startedUtc=[DateTime]::UtcNow.ToString('o'); status='applying'
-        files=@($records)
+        files=$records.ToArray()
     }
     $journalPath = Join-Path $transactionRoot 'transaction.json'
     $journal | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $journalPath -Encoding UTF8
