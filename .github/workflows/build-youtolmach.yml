@@ -1,4 +1,4 @@
-# Self-contained Windows x64 publish for YouTolmach.
+# Self-contained Windows x64 publish for YouTolmach, including the helper tools.
 name: Build YouTolmach
 
 on:
@@ -6,6 +6,8 @@ on:
     branches: [main]
     paths:
       - "2/YouTolmach_v0.05_SOURCE_UPDATED/**"
+      - "2/YouTolmach_Developer_Kit/Bootstrapper/UPDATE_*.ps1"
+      - "tools/**"
       - ".github/workflows/build-youtolmach.yml"
   workflow_dispatch:
 
@@ -15,21 +17,45 @@ permissions:
 jobs:
   build:
     runs-on: windows-latest
+    env:
+      OUT: ${{ github.workspace }}/publish/YouTolmach
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Setup .NET 10 SDK
-        uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "10.0.x"
-      - name: Restore
-        run: dotnet restore "2/YouTolmach_v0.05_SOURCE_UPDATED/YouTolmach.csproj"
-      - name: Publish self-contained Windows x64
-        run: dotnet publish "2/YouTolmach_v0.05_SOURCE_UPDATED/YouTolmach.csproj" --configuration Release --runtime win-x64 --self-contained true --output "${{ github.workspace }}/publish/YouTolmach"
-      - name: Upload publish artifact
-        uses: actions/upload-artifact@v4
+      - name: Publish application
+        run: dotnet publish "2/YouTolmach_v0.05_SOURCE_UPDATED/YouTolmach.csproj" -c Release -r win-x64 --self-contained true -o "${{ env.OUT }}"
+      - name: Build tinyasr-cli
+        shell: pwsh
+        env:
+          RUSTFLAGS: -C target-feature=+crt-static
+        run: |
+          rustup update stable
+          cargo build --release --manifest-path tools/tinyasr-cli/Cargo.toml
+          if ($LASTEXITCODE -ne 0) { throw 'tinyasr-cli build failed' }
+          New-Item -ItemType Directory -Force "$env:OUT/Tools/TinyASR" | Out-Null
+          Copy-Item tools/tinyasr-cli/target/release/tinyasr-cli.exe "$env:OUT/Tools/TinyASR/"
+      - name: Build CPU-only whisper-cli
+        shell: pwsh
+        run: |
+          git clone --depth 1 --branch v1.8.2 https://github.com/ggml-org/whisper.cpp wc
+          cmake -S wc -B wc/build -A x64 -DBUILD_SHARED_LIBS=OFF -DCMAKE_POLICY_DEFAULT_CMP0091=NEW -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded -DGGML_NATIVE=OFF -DGGML_OPENMP=OFF -DGGML_AVX2=ON -DWHISPER_BUILD_TESTS=OFF
+          cmake --build wc/build --config Release --target whisper-cli
+          if ($LASTEXITCODE -ne 0) { throw 'whisper-cli build failed' }
+          New-Item -ItemType Directory -Force "$env:OUT/Tools/whisper-cpu" | Out-Null
+          Copy-Item wc/build/bin/Release/whisper-cli.exe "$env:OUT/Tools/whisper-cpu/"
+      - name: Add updater and documents
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force "$env:OUT/Updater" | Out-Null
+          Copy-Item 2/YouTolmach_Developer_Kit/Bootstrapper/UPDATE_*.ps1 "$env:OUT/Updater/"
+          $src = '2/YouTolmach_v0.05_SOURCE_UPDATED'
+          Copy-Item "$src/LICENSES" "$env:OUT/" -Recurse -Force
+          Copy-Item "$src/README_RU.md","$src/CHANGELOG.md" "$env:OUT/"
+      - uses: actions/upload-artifact@v4
         with:
-          name: YouTolmach-v0.5.1-win-x64
+          name: YouTolmach-v0.6.0-win-x64
           path: publish/YouTolmach/
           if-no-files-found: error
           retention-days: 14
