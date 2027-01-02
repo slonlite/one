@@ -261,6 +261,7 @@ public partial class MainWindow : Window
         }
 
         a.AddRange(new[] { "--remote-components", "ejs:github", "--js-runtimes", "deno" });
+        a.Add("--no-mtime"); // дата файла = время загрузки, а не публикации ролика
         if (metadata)
         {
             a.AddRange(new[] { "--dump-single-json", "--skip-download" });
@@ -387,6 +388,7 @@ public partial class MainWindow : Window
                     + recognizer.Name + " и перевод " + translator.Name + "." + Environment.NewLine + "Не найден файл: " + missing);
             var voice = ResolveVoice();
             var temp=Path.Combine(root,"Temp"); Directory.CreateDirectory(temp); Directory.CreateDirectory(outputDir);
+            CleanupStaleTemp();
             SetProgress(2,"Получение исходного видео…"); Log("Запускаю yt-dlp с EJS/Deno и выбранным браузером cookies.");
             var dl=await RunAsync(FindTool("yt-dlp.exe"),YtArgs(url,false),ln=>{var m=DlProgress.Match(ln); if(m.Success&&double.TryParse(m.Groups["p"].Value,CultureInfo.InvariantCulture,out var p))SetProgress(2+p*.28,"Загрузка: "+ln, m.Groups["eta"].Value); Log(ln);});
             if (dl.Code != 0 &&
