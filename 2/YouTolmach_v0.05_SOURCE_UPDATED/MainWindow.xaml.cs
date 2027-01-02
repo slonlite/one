@@ -230,10 +230,21 @@ public partial class MainWindow : Window
         }
     }
     private void SetProgress(double value, string stage, string eta = "—") => Dispatcher.Invoke(() => { Progress.Value = Math.Clamp(value, 0, 100); PercentText.Text = $"{Progress.Value:0.0}%"; StageText.Text = stage; EtaText.Text = "Осталось: " + eta; StatusText.Text = stage; });
-    private string GetUrl()
+    private static bool IsYouTubeLink(string text) =>
+        Uri.TryCreate(text, UriKind.Absolute, out var x) && (x.Scheme == "https" || x.Scheme == "http") &&
+        (x.Host == "youtu.be" || x.Host == "youtube.com" || x.Host.EndsWith(".youtube.com", StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>All links from the input box; one bad link stops the queue before it starts.</summary>
+    private List<string> GetUrls()
     {
-        var u = UrlBox.Text.Trim(); if (!Uri.TryCreate(u, UriKind.Absolute, out var x) || !(x.Host == "youtu.be" || x.Host.EndsWith("youtube.com", StringComparison.OrdinalIgnoreCase))) throw new InvalidOperationException("Введите корректную ссылку YouTube."); return u;
+        var urls = UrlBox.Text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Distinct().ToList();
+        if (urls.Count == 0) throw new InvalidOperationException("Введите ссылку YouTube.");
+        if (urls.FirstOrDefault(u => !IsYouTubeLink(u)) is { } bad)
+            throw new InvalidOperationException("Это не ссылка YouTube: " + bad);
+        return urls;
     }
+
+    private string GetUrl() => GetUrls()[0];
     private async Task<(int Code,string Text)> RunAsync(string exe, IEnumerable<string> args, Action<string>? line = null)
     {
         if (!File.Exists(exe)) throw new FileNotFoundException("Не найден файл", exe);
@@ -373,12 +384,67 @@ public partial class MainWindow : Window
     {
         if(busy)return; try { busy=true; var r=await RunAsync(FindTool("yt-dlp.exe"),YtArgs(GetUrl(),true)); if(r.Code!=0)throw new Exception(r.Text); using var j=JsonDocument.Parse(r.Text); Log("Видео: "+j.RootElement.GetProperty("title").GetString()); Log("Продолжительность: "+j.RootElement.GetProperty("duration").ToString()+" сек"); } catch(Exception ex){Log("Ошибка: "+ex.Message);} finally{busy=false;}
     }
+    private bool stopRequested;
+
     private async void StartButton_Click(object s,RoutedEventArgs e)
     {
-        if(busy)return; busy=true; StartButton.IsEnabled=false; InfoButton.IsEnabled=false; ReleaseBrowserButton.IsEnabled=false;
+        // Во время работы та же кнопка останавливает очередь после текущего ролика.
+        if (busy)
+        {
+            if (StartButton.Tag is "queue") { stopRequested = true; StartButton.IsEnabled = false; Log("Очередь остановится после текущего ролика."); }
+            return;
+        }
+
+        List<string> urls;
+        try { urls = GetUrls(); }
+        catch (Exception ex) { MessageBox.Show(this, ex.Message, "YouTolmach", MessageBoxButton.OK, MessageBoxImage.Warning); return; }
+
+        var label = StartButton.Content;
+        busy = true; stopRequested = false; SetQueueControls(false);
+        StartButton.Tag = "queue"; StartButton.Content = "Остановить после текущего";
+
+        var failed = new List<(string Url, string Error)>();
+        var processed = 0;
         try
         {
-            var url=GetUrl();
+            foreach (var url in urls)
+            {
+                if (stopRequested) break;
+                var position = $"Ролик {processed + 1} из {urls.Count}";
+                Log($"===== {position}: {url}");
+                StatusText.Text = position;
+                try { await ProcessVideoAsync(url); }
+                catch (Exception ex) { failed.Add((url, ex.Message)); Log("ОШИБКА: " + ex.Message); SetProgress(0, "Ошибка обработки"); }
+                processed++;
+            }
+        }
+        finally
+        {
+            busy = false; SetQueueControls(true);
+            StartButton.Tag = null; StartButton.Content = label; StartButton.IsEnabled = true;
+        }
+
+        var summary = $"Готово: {processed - failed.Count} из {urls.Count}.";
+        StatusText.Text = summary; Log(summary);
+        // В поле остаются только неудачные и необработанные ссылки — их можно запустить повторно.
+        var remaining = failed.Select(f => f.Url).Concat(urls.Skip(processed)).ToList();
+        if (remaining.Count > 0) UrlBox.Text = string.Join(Environment.NewLine, remaining);
+        if (failed.Count > 0)
+            MessageBox.Show(this, summary + "\n\n" + string.Join("\n\n", failed.Take(3).Select(f => f.Url + "\n" + Shorten(f.Error))) +
+                "\n\nПодробности в журнале.", "YouTolmach", MessageBoxButton.OK, MessageBoxImage.Warning);
+    }
+
+    private static string Shorten(string text) => text.Length <= 300 ? text : text[..300] + "…";
+
+    private void SetQueueControls(bool enabled)
+    {
+        // Настройки не меняются посреди очереди.
+        SettingsPanel.IsEnabled = UrlBox.IsEnabled = PasteButton.IsEnabled = enabled;
+        InfoButton.IsEnabled = ReleaseBrowserButton.IsEnabled = ModelsButton.IsEnabled = ToolsButton.IsEnabled = CheckUpdatesButton.IsEnabled = enabled;
+    }
+
+    private async Task ProcessVideoAsync(string url)
+    {
             var language = (SourceLanguage)SourceLangBox.SelectedItem;
             // Всё нужное проверяется до долгой загрузки видео.
             var recognizer = CreateRecognizer(language);
@@ -496,9 +562,6 @@ if (translated.Count == 0)
             await MustRun(FindTool("ffmpeg.exe"),args);
             SetProgress(100,"Готово!"); Log("Готово. Файл: "+final); StatusText.Text="Перевод создан успешно.";
         }
-        catch(Exception ex){Log("ОШИБКА: "+ex.Message);SetProgress(0,"Ошибка обработки");MessageBox.Show(ex.Message,"YouTolmach",MessageBoxButton.OK,MessageBoxImage.Error);}
-        finally{busy=false;StartButton.IsEnabled=true;InfoButton.IsEnabled=true;ReleaseBrowserButton.IsEnabled=true;}
-    }
     private Task RunPythonAsync(string script, params string[] args) =>
         // -X utf8: пути и сообщения с кириллицей не зависят от кодовой страницы Windows.
         MustRun(Path.Combine(root, "Tools", "Python", "python.exe"),
@@ -827,7 +890,13 @@ if (translated.Count == 0)
         PopulateVoiceBox();
     }
 
-    private void PasteButton_Click(object s,RoutedEventArgs e){if(Clipboard.ContainsText())UrlBox.Text=Clipboard.GetText();}
+    private void PasteButton_Click(object s,RoutedEventArgs e)
+    {
+        if (!Clipboard.ContainsText()) return;
+        var current = UrlBox.Text.TrimEnd();
+        UrlBox.Text = (current.Length == 0 ? "" : current + Environment.NewLine) + Clipboard.GetText().Trim() + Environment.NewLine;
+        UrlBox.CaretIndex = UrlBox.Text.Length;
+    }
     private void CopyLog_Click(object s,RoutedEventArgs e){Clipboard.SetText(LogBox.Text);}
     private void ClearLog_Click(object s,RoutedEventArgs e){LogBox.Clear();}
     private void OpenOutput_Click(object s,RoutedEventArgs e){Directory.CreateDirectory(outputDir);Process.Start(new ProcessStartInfo("explorer.exe",outputDir){UseShellExecute=true});}
