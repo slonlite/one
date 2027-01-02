@@ -1,4 +1,4 @@
-[CmdletBinding(SupportsShouldProcess=$true, ConfirmImpact="High")]
+﻿[CmdletBinding(SupportsShouldProcess=$true, ConfirmImpact="High")]
 param(
     [Parameter(Mandatory=$true)][string]$InstallDirectory,
     [Parameter(Mandatory=$true)][string]$ManifestPath,
@@ -298,6 +298,15 @@ try {
     $journal.completedUtc = [DateTime]::UtcNow.ToString('o')
     Save-Journal $journal $journalPath
     $applied = $true
+    # Хранится только резервная копия последнего обновления; незавершённые транзакции не трогаются.
+    Get-ChildItem -LiteralPath (Join-Path $root '.YouTolmach_Update') -Directory |
+        Where-Object { $_.FullName -ne $transactionRoot } | ForEach-Object {
+            $old = Join-Path $_.FullName 'transaction.json'
+            if ((Test-Path -LiteralPath $old) -and (Get-Content -LiteralPath $old -Raw -Encoding UTF8 | ConvertFrom-Json).status -in @('completed','rolledBack')) {
+                Remove-Item -LiteralPath $_.FullName -Recurse -Force -ErrorAction SilentlyContinue
+            }
+        }
+    Remove-Item -LiteralPath $stageRoot -Recurse -Force -ErrorAction SilentlyContinue
     Write-Host ""
     Write-Host "Обновление файлов завершено: YouTolmach $($manifest.releaseVersion)"
     Write-Host "Резервная копия сохранена: $transactionRoot"

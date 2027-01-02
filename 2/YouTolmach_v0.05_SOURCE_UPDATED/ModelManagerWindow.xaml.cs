@@ -28,22 +28,26 @@ public partial class ModelManagerWindow : Window
 
     private void BuildCatalog()
     {
-        AddWhisper("base", "ggml-base.bin", "~148 МБ", "Models/Whisper/ggml-base.bin");
-        AddWhisper("small", "ggml-small.bin", "~466 МБ", "Models/Whisper/ggml-small.bin");
-        AddWhisper("medium", "ggml-medium.bin", "~1,5 ГБ", "Models/Whisper/ggml-medium.bin");
-        AddWhisper("large-v3", "ggml-large-v3.bin", "~3,1 ГБ", "Models/Whisper/ggml-large-v3.bin");
+        AddWhisper("base", "ggml-base.bin", "~148 МБ", "Models/Whisper/ggml-base.bin", "465707469ff3a37a2b9b8d8f89f2f99de7299dac");
+        AddWhisper("small", "ggml-small.bin", "~466 МБ", "Models/Whisper/ggml-small.bin", "55356645c2b361a969dfd0ef2c5a50d530afd8d5");
+        AddWhisper("medium", "ggml-medium.bin", "~1,5 ГБ", "Models/Whisper/ggml-medium.bin", "fd9727b6e1217c2f614f9b698455c4ffd82463b4");
+        AddWhisper("large-v3", "ggml-large-v3.bin", "~3,1 ГБ", "Models/Whisper/ggml-large-v3.bin", "ad82bf6a9043ceed055076d0fd39f5f186ff8062");
 
-        const string revision = "876ff91b4ab4b89c328afdb2b27ff879d3e42f87";
-        const string repo = "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/resolve/" + revision + "/";
-        const string mirror = "https://hf-mirror.com/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/resolve/" + revision + "/";
-        var pfiles = new List<DownloadFile>
-        {
-            new("encoder.int8.onnx", repo+"encoder.int8.onnx", mirror+"encoder.int8.onnx", "acfc2b4456377e15d04f0243af540b7fe7c992f8d898d751cf134c3a55fd2247"),
-            new("decoder.int8.onnx", repo+"decoder.int8.onnx", mirror+"decoder.int8.onnx", "179e50c43d1a9de79c8a24149a2f9bac6eb5981823f2a2ed88d655b24248db4e"),
-            new("joiner.int8.onnx", repo+"joiner.int8.onnx", mirror+"joiner.int8.onnx", "3164c13fc2821009440d20fcb5fdc78bff28b4db2f8d0f0b329101719c0948b3"),
-            new("tokens.txt", repo+"tokens.txt", mirror+"tokens.txt", "d58544679ea4bc6ac563d1f545eb7d474bd6cfa467f0a6e2c1dc1c7d37e3c35d")
-        };
-        catalog.Add(new DownloadItem("Parakeet TDT 0.6B v3 · INT8 · CPU", "Экспериментальный пакет мультиязычной модели (25 языков), около 670 МБ. Файлы можно установить и удалить, но текущий конвейер YouTolmach пока не переключается на Parakeet: интеграция движка будет отдельным этапом. Это не готовая замена Whisper.", Path.Combine(appRoot,"Models","Parakeet","tdt-0.6b-v3-int8"), pfiles, "Parakeet CPU/ONNX"));
+        AddTinyAsr("TinyASR · en, es, it, pt", "en-es-it-pt.tzf", "7f2dcfcf16abd076769291aff538afa48ae08697c1ec69b90c7b9896f28b2e20", "93d31b5893148bc52012611ad0075fd84d1b51eee5b32bac8fca39fa1c8afdf3",
+            "Telegram TinyASR, английский и испанский. Около 31 МБ. Apache-2.0.");
+        AddTinyAsr("TinyASR · fr, de", "fr-de.tzf", "bad824503ae2250abab9004e36e863746e540209e01200a2294314e185a6b226", "18d414e8063fc51930fde88790432d1072043f8a23962c494371471d3cdbb4dc",
+            "Telegram TinyASR, французский и немецкий. Около 31 МБ. Apache-2.0.");
+        AddTinyAsr("TinyASR · детектор речи", "silero_vad.onnx", "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13", "f6f4407b41e05e277e7f5cfd9b9ae957b1dfe763c6076a934734c0b448e09b31",
+            "Silero VAD, обязателен для TinyASR. Около 2 МБ. MIT.");
+        AddTranslation("en-ru", "английский → русский");
+        AddOpusMt("es", "испанский → русский", "~247 МБ",
+            ("model.bin", "c3a9a46bd7e5bf421979aa07da4630bebdf98cbbedc2db41fc3748c0e105799e"), ("config.json", "8f6496adfc930cbfecbe8281112197705c488fab47d34b4829b06d7f478909af"), ("shared_vocabulary.json", "537da16751ba572f66efcae092e51173940ff59a3b5606453f3eb074a4df8675"), ("source.spm", "5048793a9d6399b4c9b83f566a9dc64ed17b18ca14dbfa57e309ecc13228f6b7"), ("target.spm", "40141a59f31f3d8d0cedd7d60733baa6ee82952128d0225f638dbc61a30ec387"), ("source_prefix.txt", "4a0d4d1b201f43236e09accbccb80177d69273424ac813b8bbe554d3f2d2d954"), ("LICENSE", "945fbcb37deca05bccd7c3ca0e261679f1f5373515504fdbad68f6f3cf6f49b9"), ("README.md", "888a856359ad5ff2d73664078977f5bcfd580f85cf756da8244a02effba61fd8"));
+        AddOpusMt("fr", "французский → русский", "~247 МБ",
+            ("model.bin", "742263b38109178d319fb67df179e54fe6ce9bed135f80940ee0ee78e440f7ad"), ("config.json", "8f6496adfc930cbfecbe8281112197705c488fab47d34b4829b06d7f478909af"), ("shared_vocabulary.json", "c247bc881a6b59efecd163a95de271b394c4d79c2c7eb393b8fbf68f22e02f4d"), ("source.spm", "a552ab37e1013e599492a306a13f3bc6e163549d494ac162efc252f9d201a71f"), ("target.spm", "90e397a3ef99dc67d483405e86144399218afb25355aeb8caea483aef9b650b6"), ("source_prefix.txt", "4a0d4d1b201f43236e09accbccb80177d69273424ac813b8bbe554d3f2d2d954"), ("LICENSE", "945fbcb37deca05bccd7c3ca0e261679f1f5373515504fdbad68f6f3cf6f49b9"), ("README.md", "5a09b61e5507d89264c53a405033d38887025cdca5bae8fd0dd73dd9cdd24c4e"));
+        AddOpusMt("de", "немецкий → русский", "~246 МБ",
+            ("model.bin", "2534ced3ddba7feeb35745f4039a4133ac660ffcfd615e45a442471097803cf0"), ("config.json", "8f6496adfc930cbfecbe8281112197705c488fab47d34b4829b06d7f478909af"), ("shared_vocabulary.json", "0720e880b4037c44db0d1c88428e8723e61cb6cf053465cc7916a8d7311186df"), ("source.spm", "dde526685600b958138d2b3863bf9b8be10774bf8a99573aede7db619c9b5eb0"), ("target.spm", "3341e4c42304e509ef8068c1b0726be116a8ad90b513c62638db210bf47b4fb6"), ("source_prefix.txt", "4a0d4d1b201f43236e09accbccb80177d69273424ac813b8bbe554d3f2d2d954"), ("LICENSE", "945fbcb37deca05bccd7c3ca0e261679f1f5373515504fdbad68f6f3cf6f49b9"), ("README.md", "227eded8d18434e855cc861ffa4f6a3086bb681a9fe1198c9135d49c09514b37"));
+        AddParakeet();
+        AddSilero();
 
         const string piperRepo = "https://huggingface.co/rhasspy/piper-voices/resolve/main/ru/ru_RU/ruslan/medium/";
         const string piperMirror = "https://hf-mirror.com/rhasspy/piper-voices/resolve/main/ru/ru_RU/ruslan/medium/";
@@ -78,6 +82,166 @@ public partial class ModelManagerWindow : Window
     }
 
 
+    private void AddTinyAsr(string title, string file, string gzipSha256, string sha256, string description)
+    {
+        const string repo = "https://raw.githubusercontent.com/dkaraush/tinyasr/82df8aaa266baacd80f54f80459028dd24e55b31/models/";
+        var target = Path.Combine(appRoot, "Models", "TinyASR");
+        var path = Path.Combine(target, file);
+        catalog.Add(new DownloadItem(title, description, target, new[] { new DownloadFile(file, "", "", sha256) }, "Custom",
+            () => File.Exists(path) && HashMatches(path, sha256),
+            async token =>
+            {
+                var packed = path + ".gz.part";
+                Log("Загружаю " + file);
+                await File.WriteAllBytesAsync(packed, await http.GetByteArrayAsync(repo + file + ".gz", token), token);
+                if (!HashMatches(packed, gzipSha256)) { File.Delete(packed); throw new InvalidDataException("SHA-256 не совпадает: " + file); }
+                await using (var gzip = new System.IO.Compression.GZipStream(File.OpenRead(packed), System.IO.Compression.CompressionMode.Decompress))
+                await using (var output = File.Create(path))
+                    await gzip.CopyToAsync(output, token);
+                File.Delete(packed);
+            }));
+    }
+
+    private void AddTranslation(string pair, string name)
+    {
+        var target = Path.Combine(appRoot, "Models", "Bergamot", pair);
+        var files = Array.Empty<DownloadFile>();
+        catalog.Add(new DownloadItem($"Перевод {name} (Bergamot {pair})",
+            "Модель Mozilla Firefox Translations из официального реестра, MPL-2.0. Прямой перевод с английского на русский.",
+            target, files, "Custom", () => File.Exists(Path.Combine(target, "config.yml")),
+            token => BergamotModels.InstallAsync(http, appRoot, pair, Log, token)));
+    }
+
+    private void AddSilero()
+    {
+        var target = Path.Combine(appRoot, "Tools", "Silero");
+        catalog.Add(new DownloadItem("Silero TTS 5.6 и CIS · голоса",
+            "Изолированный Python, PyTorch (CPU) и модели v5_6_ru (голоса aidar, baya, kseniya, xenia, eugene) и v5_cis_base (русские голоса). Загрузка несколько сотен МБ. " +
+            "ЛИЦЕНЗИИ: v5_6_ru — только некоммерческое использование (CC BY-NC-SA 4.0); v5_cis_base — MIT.",
+            target, Array.Empty<DownloadFile>(), "Custom", () => File.Exists(Path.Combine(target, "voices.json")),
+            token => InstallPythonAsync("Silero", token)));
+    }
+
+    private void AddOpusMt(string code, string name, string size, params (string File, string Sha256)[] files)
+    {
+        const string release = "https://github.com/a1lezakty/peresmeshnik/releases/download/models-2/";
+        var target = Path.Combine(appRoot, "Models", "OpusMT", code + "-ru");
+        var marker = Path.Combine(appRoot, "Tools", "Python", "translator.ok");
+        bool Ready() => File.Exists(marker) && files.All(f => File.Exists(Path.Combine(target, f.File)));
+        catalog.Add(new DownloadItem($"Прямой перевод {name} (OPUS-MT)",
+            $"Своя модель пары {code}→ru без английского посредника: OPUS-MT tc-big (Университет Хельсинки), CC BY 4.0, {size} плюс движок CTranslate2. " +
+            "Конвертация CTranslate2 int8 взята из стороннего релиза a1lezakty/peresmeshnik; каждый файл проверяется по SHA-256.",
+            target, Array.Empty<DownloadFile>(), "Custom", Ready,
+            async token =>
+            {
+                await InstallPythonAsync("Translator", token);
+                Directory.CreateDirectory(target);
+                foreach (var (file, sha256) in files)
+                    await FetchVerifiedAsync($"{release}opus-mt-{code}-ru-{file}", Path.Combine(target, file), sha256, token);
+            }));
+    }
+
+    private void AddParakeet()
+    {
+        const string releases = "https://github.com/k2-fsa/sherpa-onnx/releases/download/";
+        const string package = "sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8";
+        var target = Path.Combine(appRoot, "Models", "Parakeet");
+        var tools = Path.Combine(appRoot, "Tools", "Parakeet");
+        var marker = Path.Combine(target, "installed.ok");
+        catalog.Add(new DownloadItem("Parakeet TDT 0.6B v3 (NVIDIA)",
+            "Распознавание английского, испанского, французского и немецкого с пунктуацией; язык определяется автоматически. " +
+            "Загрузка около 520 МБ, на диске около 700 МБ. Модель CC BY 4.0, движок sherpa-onnx Apache-2.0.",
+            target, Array.Empty<DownloadFile>(), "Custom", () => File.Exists(marker),
+            async token =>
+            {
+                Directory.CreateDirectory(target);
+                Directory.CreateDirectory(tools);
+                var staging = Path.Combine(target, "staging");
+                if (Directory.Exists(staging)) Directory.Delete(staging, true);
+                Directory.CreateDirectory(staging);
+
+                var runtime = Path.Combine(staging, "runtime.tar.bz2");
+                await FetchVerifiedAsync(releases + "v2.0.4/sherpa-onnx-v2.0.4-win-x64-shared-MT-Release.tar.bz2", runtime, "111d4a471e049b65137bef589837f4fdcab4d4732cc4e4a7f2412f16063d41bc", token);
+                var model = Path.Combine(staging, "model.tar.bz2");
+                await FetchVerifiedAsync(releases + "asr-models/" + package + ".tar.bz2", model, "45894326b0394a80b928be7f80dad937e94275acd0ebbd8de356c95f4d539f9d", token);
+
+                Log("Распаковываю Parakeet…");
+                await ExtractAsync(runtime, staging, token);
+                await ExtractAsync(model, staging, token);
+                var bin = Path.Combine(staging, "sherpa-onnx-v2.0.4-win-x64-shared-MT-Release", "bin");
+                foreach (var file in new[] { "sherpa-onnx-vad-with-offline-asr.exe", "onnxruntime.dll", "onnxruntime_providers_shared.dll" })
+                    File.Move(Path.Combine(bin, file), Path.Combine(tools, file), true);
+                foreach (var file in new[] { "encoder.int8.onnx", "encoder.int8.weights", "decoder.int8.onnx", "joiner.int8.onnx", "tokens.txt" })
+                    File.Move(Path.Combine(staging, package, file), Path.Combine(target, file), true);
+                await FetchVerifiedAsync("https://raw.githubusercontent.com/dkaraush/tinyasr/82df8aaa266baacd80f54f80459028dd24e55b31/models/silero_vad.onnx.gz",
+                    Path.Combine(staging, "vad.gz"), "4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13", token);
+                await using (var gzip = new System.IO.Compression.GZipStream(File.OpenRead(Path.Combine(staging, "vad.gz")), System.IO.Compression.CompressionMode.Decompress))
+                await using (var output = File.Create(Path.Combine(target, "silero_vad.onnx")))
+                    await gzip.CopyToAsync(output, token);
+                Directory.Delete(staging, true);
+                await File.WriteAllTextAsync(marker, package, token);
+            }));
+    }
+
+    private async Task FetchVerifiedAsync(string url, string path, string sha256, CancellationToken token)
+    {
+        if (File.Exists(path) && HashMatches(path, sha256)) return;
+        Log("Загружаю " + url[(url.LastIndexOf('/') + 1)..]);
+        var part = path + ".part";
+        using (var response = await http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, token))
+        {
+            response.EnsureSuccessStatusCode();
+            var total = response.Content.Headers.ContentLength;
+            await using var input = await response.Content.ReadAsStreamAsync(token);
+            await using var output = File.Create(part);
+            var buffer = new byte[1 << 20];
+            long done = 0, reported = 0;
+            int read;
+            while ((read = await input.ReadAsync(buffer, token)) > 0)
+            {
+                await output.WriteAsync(buffer.AsMemory(0, read), token);
+                done += read;
+                if (done - reported >= 50_000_000)
+                {
+                    reported = done;
+                    Log($"  {done / 1_000_000} МБ" + (total > 0 ? $" из {total / 1_000_000}" : ""));
+                }
+            }
+        }
+        if (!await Task.Run(() => HashMatches(part, sha256), token))
+        {
+            File.Delete(part);
+            throw new InvalidDataException("SHA-256 не совпадает: " + url);
+        }
+        File.Move(part, path, true);
+    }
+
+    private async Task ExtractAsync(string archive, string directory, CancellationToken token)
+    {
+        // tar.exe входит в Windows 10 1803 и новее; bzip2 встроенными средствами .NET не читается.
+        await RunLoggedAsync(Path.Combine(Environment.SystemDirectory, "tar.exe"),
+            new[] { "-xf", Path.GetFileName(archive) }, directory, token);
+    }
+
+    private Task InstallPythonAsync(string component, CancellationToken token) => RunLoggedAsync("powershell.exe",
+        new[] { "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", Path.Combine(appRoot, "Scripts", "Install_Python.ps1"),
+                "-AppRoot", appRoot.TrimEnd('\\'), "-Component", component }, appRoot, token);
+
+    private async Task RunLoggedAsync(string exe, IEnumerable<string> args, string directory, CancellationToken token)
+    {
+        var psi = new ProcessStartInfo(exe) { WorkingDirectory = directory, UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true, StandardOutputEncoding = System.Text.Encoding.UTF8, StandardErrorEncoding = System.Text.Encoding.UTF8 };
+        foreach (var a in args) psi.ArgumentList.Add(a);
+        using var process = new Process { StartInfo = psi };
+        process.OutputDataReceived += (_, e) => { if (e.Data != null) Log(e.Data); };
+        process.ErrorDataReceived += (_, e) => { if (e.Data != null) Log(e.Data); };
+        process.Start();
+        process.BeginOutputReadLine();
+        process.BeginErrorReadLine();
+        try { await process.WaitForExitAsync(token); }
+        catch (OperationCanceledException) { process.Kill(true); throw; }
+        if (process.ExitCode != 0) throw new IOException("Установка не завершена, см. журнал.");
+    }
+
     private void AddPiperVoice(string voiceName, string fileName, string modelSha256, string licenseNote)
     {
         const string repo = "https://huggingface.co/rhasspy/piper-voices/resolve/main/ru/ru_RU/";
@@ -95,11 +259,11 @@ public partial class ModelManagerWindow : Window
             Path.Combine(appRoot, "Models", "Piper"), files, "Piper"));
     }
 
-    private void AddWhisper(string model, string file, string size, string relative)
+    private void AddWhisper(string model, string file, string size, string relative, string sha1)
     {
         var url = $"https://huggingface.co/ggerganov/whisper.cpp/resolve/main/{file}";
         var mirror = $"https://hf-mirror.com/ggerganov/whisper.cpp/resolve/main/{file}";
-        catalog.Add(new DownloadItem($"Whisper {model} · {size}", $"Официальный репозиторий whisper.cpp. Файл будет сохранён в {relative}. После загрузки проверяется заголовок GGML и размер.", Path.Combine(appRoot,"Models","Whisper"), new[]{ new DownloadFile(file,url,mirror,null) }, "Whisper"));
+        catalog.Add(new DownloadItem($"Whisper {model} · {size}", $"Официальный репозиторий whisper.cpp. Файл будет сохранён в {relative}. После загрузки проверяются контрольная сумма, заголовок GGML и размер.", Path.Combine(appRoot,"Models","Whisper"), new[]{ new DownloadFile(file,url,mirror,sha1) }, "Whisper"));
     }
 
     private async void ComponentBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -108,12 +272,14 @@ public partial class ModelManagerWindow : Window
         DescriptionText.Text = item.Description;
         FolderText.Text = "Папка: " + item.TargetDirectory;
         StatusText.Text = "Проверка локальных файлов…";
-        var ready = await Task.Run(() => item.Files.All(f => IsInstalled(item,f)));
+        var ready = await Task.Run(() => IsReady(item));
         if (!ReferenceEquals(ComponentBox.SelectedItem,item)) return;
         StatusText.Text = ready ? "Все файлы уже установлены" : "Есть отсутствующие или неполные файлы";
         DownloadProgress.Value = ready ? 100 : 0;
         PercentText.Text = ready ? "100%" : "0%";
     }
+
+    private static bool IsReady(DownloadItem item) => item.Installed?.Invoke() ?? item.Files.All(f => IsInstalled(item, f));
 
     private static bool IsInstalled(DownloadItem item, DownloadFile f)
     {
@@ -128,7 +294,7 @@ public partial class ModelManagerWindow : Window
 
     private static bool HashMatches(string path,string expected)
     {
-        try { using var stream=File.OpenRead(path); var hash=Convert.ToHexString(SHA256.HashData(stream)).ToLowerInvariant(); return hash.Equals(expected,StringComparison.OrdinalIgnoreCase); }
+        try { using var stream=File.OpenRead(path); var hash=Convert.ToHexString(expected.Length==40 ? SHA1.HashData(stream) : SHA256.HashData(stream)).ToLowerInvariant(); return hash.Equals(expected,StringComparison.OrdinalIgnoreCase); }
         catch { return false; }
     }
 
@@ -154,6 +320,12 @@ public partial class ModelManagerWindow : Window
         try
         {
             Directory.CreateDirectory(item.TargetDirectory);
+            if (item.Installer != null)
+            {
+                if (!await Task.Run(() => IsReady(item))) { StatusText.Text = "Установка…"; await item.Installer(activeCts.Token); }
+                StatusText.Text = "Компонент установлен"; Log("Готово.");
+                return;
+            }
             long totalBytes=0; foreach(var f in item.Files) if(File.Exists(Path.Combine(item.TargetDirectory,f.Name))) totalBytes+=new FileInfo(Path.Combine(item.TargetDirectory,f.Name)).Length;
             var knownLengths = new Dictionary<string,long>();
             foreach(var file in item.Files)
@@ -186,7 +358,7 @@ public partial class ModelManagerWindow : Window
         }
         catch(OperationCanceledException){StatusText.Text="Загрузка отменена; временные .part-файлы сохранены для докачки";Log("Загрузка отменена пользователем. Незавершённые файлы сохранены.");}
         catch(Exception ex){StatusText.Text="Ошибка загрузки";Log("ОШИБКА: "+ex.Message);MessageBox.Show(this,ex.Message,"Менеджер компонентов",MessageBoxButton.OK,MessageBoxImage.Warning);}
-        finally{activeCts?.Dispose();activeCts=null;downloading=false;DownloadButton.IsEnabled=true;RemoveButton.IsEnabled=true;CancelButton.IsEnabled=false;ComponentBox.IsEnabled=true;if(ComponentBox.SelectedItem is DownloadItem selected){var ready=await Task.Run(() => selected.Files.All(f=>IsInstalled(selected,f)));StatusText.Text=ready?"Все файлы уже установлены":"Есть отсутствующие или неполные файлы";DownloadProgress.Value=ready?100:0;PercentText.Text=ready?"100%":"0%";}}
+        finally{activeCts?.Dispose();activeCts=null;downloading=false;DownloadButton.IsEnabled=true;RemoveButton.IsEnabled=true;CancelButton.IsEnabled=false;ComponentBox.IsEnabled=true;if(ComponentBox.SelectedItem is DownloadItem selected){var ready=await Task.Run(() => IsReady(selected));StatusText.Text=ready?"Все файлы уже установлены":"Есть отсутствующие или неполные файлы";DownloadProgress.Value=ready?100:0;PercentText.Text=ready?"100%":"0%";}}
     }
 
     private async Task<long> DownloadOneAsync(string url,string finalPath,DownloadFile file,CancellationToken token,Action<long,long,string> progress)
@@ -252,6 +424,7 @@ public partial class ModelManagerWindow : Window
 
         // Не позволяем удалить компоненты минимального рабочего комплекта.
         if (item.Name.StartsWith("Whisper base", StringComparison.OrdinalIgnoreCase) ||
+            item.Name.Contains("Bergamot en-ru") ||
             item.Name.StartsWith("Piper · русский голос Ruslan medium", StringComparison.OrdinalIgnoreCase))
         {
             MessageBox.Show(this, "Этот компонент входит в базовый рабочий комплект и не может быть удалён через менеджер.",
@@ -261,7 +434,8 @@ public partial class ModelManagerWindow : Window
 
         var modelsRoot = Path.GetFullPath(Path.Combine(appRoot, "Models")) + Path.DirectorySeparatorChar;
         var target = Path.GetFullPath(item.TargetDirectory);
-        if (!target.StartsWith(modelsRoot, StringComparison.OrdinalIgnoreCase))
+        var isSilero = target.Equals(Path.GetFullPath(Path.Combine(appRoot, "Tools", "Silero")), StringComparison.OrdinalIgnoreCase);
+        if (!isSilero && !target.StartsWith(modelsRoot, StringComparison.OrdinalIgnoreCase))
         {
             MessageBox.Show(this, "Удаление за пределами папки Models запрещено.",
                 "Менеджер компонентов", MessageBoxButton.OK, MessageBoxImage.Error);
@@ -275,6 +449,7 @@ public partial class ModelManagerWindow : Window
 
         try
         {
+            if (item.Kind == "Custom" && item.Files.Count == 0 && Directory.Exists(target)) Directory.Delete(target, true);
             foreach (var file in item.Files)
             {
                 foreach (var suffix in new[] { "", ".part" })
@@ -301,5 +476,5 @@ public partial class ModelManagerWindow : Window
     private static string FormatBytes(long bytes){string[] u={"Б","КБ","МБ","ГБ"};double v=bytes;int i=0;while(v>=1024&&i<u.Length-1){v/=1024;i++;}return $"{v:0.0} {u[i]}";}
 
     private sealed record DownloadFile(string Name,string PrimaryUrl,string SecondaryUrl,string? Sha256);
-    private sealed record DownloadItem(string Name,string Description,string TargetDirectory,IReadOnlyList<DownloadFile> Files,string Kind);
+    private sealed record DownloadItem(string Name,string Description,string TargetDirectory,IReadOnlyList<DownloadFile> Files,string Kind,Func<bool>? Installed=null,Func<CancellationToken,Task>? Installer=null);
 }

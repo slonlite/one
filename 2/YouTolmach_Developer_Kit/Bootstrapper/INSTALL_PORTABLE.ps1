@@ -1,4 +1,4 @@
-[CmdletBinding(DefaultParameterSetName = "Url")]
+﻿[CmdletBinding(DefaultParameterSetName = "Url")]
 param(
     [Parameter(Mandatory = $true, ParameterSetName = "Url")]
     [string]$ManifestUrl,
@@ -177,6 +177,25 @@ function Expand-VerifiedPackage([string]$ZipPath, $Package, [string]$StageRoot, 
     } finally { $archive.Dispose() }
 }
 
+function Install-VCRuntime {
+    # whisper-cli и piper_exe требуют эти DLL, на свежей Windows их нет.
+    $needed = 'msvcp140.dll','msvcp140_1.dll','vcruntime140.dll','vcruntime140_1.dll','vcomp140.dll'
+    if (-not ($needed | Where-Object { -not (Test-Path -LiteralPath (Join-Path ([Environment]::SystemDirectory) $_)) })) { return }
+    Write-Host "Устанавливаю Microsoft Visual C++ Redistributable (потребуется подтверждение администратора)..."
+    $setup = Join-Path ([IO.Path]::GetTempPath()) ("vc_redist-" + [Guid]::NewGuid().ToString("N") + ".exe")
+    try {
+        Invoke-WebRequest -Uri 'https://aka.ms/vs/17/release/vc_redist.x64.exe' -OutFile $setup -UseBasicParsing
+        $signature = Get-AuthenticodeSignature -LiteralPath $setup
+        if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch 'O=Microsoft Corporation') {
+            throw "Подпись vc_redist недействительна."
+        }
+        $process = Start-Process -FilePath $setup -ArgumentList '/install','/passive','/norestart' -Verb RunAs -Wait -PassThru
+        if ($process.ExitCode -notin 0,1638,3010) { throw "vc_redist завершился с кодом $($process.ExitCode)" }
+    } finally {
+        if (Test-Path -LiteralPath $setup) { Remove-Item -LiteralPath $setup -Force }
+    }
+}
+
 Write-Host "YouTolmach Portable Bootstrapper"
 $manifestBytes = Get-ManifestBytes
 $manifestFile = Join-Path ([IO.Path]::GetTempPath()) ("ytm-manifest-" + [Guid]::NewGuid().ToString("N") + ".json")
@@ -241,6 +260,10 @@ try {
         [IO.Directory]::CreateDirectory((Join-Path $stageRoot $folder)) | Out-Null
     }
     Move-Item -LiteralPath $stageRoot -Destination $target
+    Remove-Item -LiteralPath $downloadRoot -Recurse -Force -ErrorAction SilentlyContinue
+    try { Install-VCRuntime } catch {
+        Write-Warning ("Visual C++ Redistributable не установлен: {0} Установите вручную: https://aka.ms/vs/17/release/vc_redist.x64.exe" -f $_.Exception.Message)
+    }
     Write-Host ""
     Write-Host "INSTALLATION COMPLETE" -ForegroundColor Green
     Write-Host "Folder: $target"

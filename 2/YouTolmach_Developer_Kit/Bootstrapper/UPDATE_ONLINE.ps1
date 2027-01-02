@@ -1,8 +1,7 @@
-[CmdletBinding()]
+﻿[CmdletBinding()]
 param(
     [Parameter(Mandatory=$true)][string]$InstallDirectory,
     [Parameter(Mandatory=$true)][ValidatePattern('^https://')][string]$ManifestUrl,
-    [Parameter(Mandatory=$true)][ValidatePattern('^[A-Fa-f0-9]{64}$')][string]$ManifestSha256,
     [Parameter(Mandatory=$true)][ValidatePattern('^https://')][string]$ManifestSignatureUrl,
     [switch]$VerifyOnly,
     [string]$CacheDirectory = (Join-Path $env:LOCALAPPDATA 'YouTolmach\UpdateCache')
@@ -84,9 +83,6 @@ $packageDirectory = Join-Path $work 'packages'
 try {
     Write-Host 'Downloading update manifest...'
     Get-Download $manifestUri.AbsoluteUri $manifestPath
-    if ((Get-Hash $manifestPath) -ne $ManifestSha256.ToLowerInvariant()) {
-        throw 'Manifest SHA-256 mismatch. No package will be installed.'
-    }
     Get-Download $ManifestSignatureUrl $signaturePath
     $signatureText = [IO.File]::ReadAllText($signaturePath).Trim()
     try { $signatureBytes = [Convert]::FromBase64String($signatureText) } catch { throw 'Manifest signature is not valid Base64.' }
@@ -97,10 +93,20 @@ try {
         if (-not $rsa.VerifyData([IO.File]::ReadAllBytes($manifestPath),$oid,$signatureBytes)) { throw 'Manifest RSA signature is invalid. No package will be installed.' }
     } finally { $rsa.Dispose() }
     Write-Host 'Manifest RSA signature verified.'
+    $manifestSha256 = Get-Hash $manifestPath
     $manifest = [IO.File]::ReadAllText($manifestPath,[Text.Encoding]::UTF8) | ConvertFrom-Json
     if ([int]$manifest.schemaVersion -ne 1 -or [string]$manifest.product -ne 'YouTolmach' -or
         [string]::IsNullOrWhiteSpace([string]$manifest.releaseVersion) -or @($manifest.packages).Count -eq 0) {
         throw 'Unsupported or incomplete update manifest.'
+    }
+
+    # Не переустанавливать ту же или более старую версию (в том числе старый, но подписанный манифест).
+    $installed = [version](Get-Item -LiteralPath (Join-Path $root 'YouTolmach.exe')).VersionInfo.FileVersion
+    $installed = [version]('{0}.{1}.{2}' -f $installed.Major,$installed.Minor,$installed.Build)
+    if ([version][string]$manifest.releaseVersion -le $installed) {
+        Write-Host "Установлена версия $installed, обновление не требуется."
+        Remove-Item -LiteralPath $work -Recurse -Force
+        return
     }
 
     $seenNames = @{}
@@ -137,10 +143,10 @@ try {
         Write-Host "All downloads and integrity checks completed. Installation was not started."
         return
     }
-    & $updater -InstallDirectory $root -ManifestPath $manifestPath -ManifestSha256 $ManifestSha256 -ManifestSignaturePath $signaturePath -PackageDirectory $packageDirectory -Confirm:$false
+    & $updater -InstallDirectory $root -ManifestPath $manifestPath -ManifestSha256 $manifestSha256 -ManifestSignaturePath $signaturePath -PackageDirectory $packageDirectory -Confirm:$false
     if (-not $?) { throw 'Local updater did not complete successfully.' }
-    Write-Host 'Online update completed. Download cache retained for diagnostics.'
-    Write-Host ("Cache: {0}" -f $work)
+    Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
+    Write-Host 'Online update completed.'
 } catch {
     Write-Warning ("Online update stopped. No unverified package was passed to the installer. Cache: {0}" -f $work)
     throw

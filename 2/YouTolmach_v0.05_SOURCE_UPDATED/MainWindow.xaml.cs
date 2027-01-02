@@ -1,5 +1,4 @@
-﻿using BergamotTranslatorSharp;
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Text.Json;
@@ -17,7 +16,7 @@ public partial class MainWindow : Window
     private readonly string root = AppContext.BaseDirectory;
     private bool busy;
     private string? selectedWhisperModel;
-    private string selectedPiperVoiceId = "ru_RU-ruslan-medium";
+    private string selectedVoiceId = "ru_RU-ruslan-medium";
     private string outputDir = "";
     private static readonly Regex DlProgress = new(@"\[download\]\s+(?<p>\d+(?:\.\d+)?)%.*?(?:at\s+(?<speed>[^ ]+))?.*?(?:ETA\s+(?<eta>[^ ]+))?", RegexOptions.Compiled);
 
@@ -25,37 +24,42 @@ public partial class MainWindow : Window
     {
         InitializeComponent(); outputDir = Path.Combine(root, "Output");
         VolumeSlider.ValueChanged += (_, _) => VolumeLabel.Text = $"{VolumeSlider.Value:0}%";
-        LoadPiperVoicePreference();
-        PopulatePiperVoiceBox();
+        SourceLangBox.ItemsSource = SourceLanguage.All;
+        SourceLangBox.SelectedIndex = 0;
+        LoadVoicePreference();
+        PopulateVoiceBox();
         CleanupStaleTemp();
-        Log("YouTolmach v0.05 запущен.");
-        Log("Локальная обработка: Whisper → Bergamot → Piper → FFmpeg.");
+        Log($"YouTolmach {CurrentAppVersion} запущен.");
+        Log("Локальная обработка: Whisper/TinyASR/Parakeet → Bergamot/OPUS-MT → Piper/Silero → FFmpeg.");
     }
 
 
     private string UserSettingsPath => Path.Combine(root, "Settings", "user-settings.json");
 
-    private void LoadPiperVoicePreference()
+    private sealed record Voice(string Id, string Engine, string Model, string Speaker = "", string Sha256 = "", bool Accent = false);
+
+    private string SileroRoot => Path.Combine(root, "Tools", "Silero");
+
+    private void LoadVoicePreference()
     {
         try
         {
             if (!File.Exists(UserSettingsPath)) return;
             using var doc = JsonDocument.Parse(File.ReadAllText(UserSettingsPath));
-            if (doc.RootElement.TryGetProperty("piperVoiceId", out var value) &&
-                value.ValueKind == JsonValueKind.String &&
-                !string.IsNullOrWhiteSpace(value.GetString()))
-                selectedPiperVoiceId = value.GetString()!;
+            // piperVoiceId — имя настройки из версии 0.5.x
+            if ((doc.RootElement.TryGetProperty("voiceId", out var value) || doc.RootElement.TryGetProperty("piperVoiceId", out value)) &&
+                value.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(value.GetString()))
+                selectedVoiceId = value.GetString()!;
         }
         catch (Exception ex) { Log("Не удалось прочитать настройки голоса: " + ex.Message); }
     }
 
-    private void SavePiperVoicePreference()
+    private void SaveVoicePreference()
     {
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(UserSettingsPath)!);
-            var json = JsonSerializer.Serialize(new { piperVoiceId = selectedPiperVoiceId },
-                new JsonSerializerOptions { WriteIndented = true });
+            var json = JsonSerializer.Serialize(new { voiceId = selectedVoiceId }, new JsonSerializerOptions { WriteIndented = true });
             var temp = UserSettingsPath + ".tmp";
             File.WriteAllText(temp, json, new System.Text.UTF8Encoding(false));
             File.Move(temp, UserSettingsPath, true);
@@ -63,9 +67,10 @@ public partial class MainWindow : Window
         catch (Exception ex) { Log("Не удалось сохранить выбор голоса: " + ex.Message); }
     }
 
-    private void PopulatePiperVoiceBox()
+    private void PopulateVoiceBox()
     {
-        PiperVoiceBox.Items.Clear();
+        var wanted = selectedVoiceId;
+        var items = new List<ComboBoxItem>();
         var directory = Path.Combine(root, "Models", "Piper");
         if (Directory.Exists(directory))
         {
@@ -83,37 +88,59 @@ public partial class MainWindow : Window
                     _ => id
                 };
                 if (File.Exists(model + ".json"))
-                    PiperVoiceBox.Items.Add(new ComboBoxItem { Content = displayName, Tag = model });
+                    items.Add(new ComboBoxItem { Content = "Piper · " + displayName, Tag = new Voice(id, "piper", model) });
             }
         }
 
-        var preferred = PiperVoiceBox.Items.OfType<ComboBoxItem>()
-            .FirstOrDefault(x => string.Equals(Path.GetFileNameWithoutExtension((string)x.Tag), selectedPiperVoiceId, StringComparison.OrdinalIgnoreCase));
-        PiperVoiceBox.SelectedItem = preferred ?? PiperVoiceBox.Items.OfType<ComboBoxItem>().FirstOrDefault();
-        if (PiperVoiceBox.SelectedItem is ComboBoxItem selected)
+        try
         {
-            selectedPiperVoiceId = Path.GetFileNameWithoutExtension((string)selected.Tag);
-            Log("Голос Piper: " + selected.Content);
+            var list = Path.Combine(SileroRoot, "voices.json");
+            if (File.Exists(list))
+            {
+                using var doc = JsonDocument.Parse(File.ReadAllText(list));
+                foreach (var v in doc.RootElement.EnumerateArray())
+                {
+                    var speaker = v.GetProperty("speaker").GetString()!;
+                    var label = v.GetProperty("label").GetString()!;
+                    var voice = new Voice($"silero-{label}-{speaker}", "silero",
+                        Path.Combine(SileroRoot, "models", v.GetProperty("model").GetString()!), speaker,
+                        v.GetProperty("sha256").GetString()!, v.GetProperty("accent").GetBoolean());
+                    items.Add(new ComboBoxItem { Content = $"Silero {label} · {speaker}", Tag = voice });
+                }
+            }
         }
-        else Log("Не найдены установленные русские голоса Piper. Установите голос через «Модели и компоненты…».");
+        catch (Exception ex) { Log("Не удалось прочитать список голосов Silero: " + ex.Message); }
+
+        VoiceBoxItems(items, wanted);
+        if (PiperVoiceBox.SelectedItem == null)
+            Log("Не найдены русские голоса. Установите голос через «Модели и компоненты…».");
+    }
+
+    private void VoiceBoxItems(List<ComboBoxItem> items, string wanted)
+    {
+        PiperVoiceBox.SelectionChanged -= PiperVoiceBox_SelectionChanged;
+        PiperVoiceBox.Items.Clear();
+        foreach (var item in items) PiperVoiceBox.Items.Add(item);
+        PiperVoiceBox.SelectedItem = items.FirstOrDefault(x => ((Voice)x.Tag).Id.Equals(wanted, StringComparison.OrdinalIgnoreCase))
+            ?? items.FirstOrDefault();
+        PiperVoiceBox.SelectionChanged += PiperVoiceBox_SelectionChanged;
+        if (PiperVoiceBox.SelectedItem is ComboBoxItem selected) Log("Голос: " + selected.Content);
     }
 
     private void PiperVoiceBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (PiperVoiceBox.SelectedItem is not ComboBoxItem selected || selected.Tag is not string modelPath) return;
-        selectedPiperVoiceId = Path.GetFileNameWithoutExtension(modelPath);
-        SavePiperVoicePreference();
-        Log("Выбран голос Piper: " + selected.Content);
+        if (PiperVoiceBox.SelectedItem is not ComboBoxItem selected || selected.Tag is not Voice voice) return;
+        selectedVoiceId = voice.Id;
+        SaveVoicePreference();
+        Log("Выбран голос: " + selected.Content);
     }
 
-    private (string Model, string Config) ResolvePiperVoice()
+    private Voice ResolveVoice()
     {
-        if (PiperVoiceBox.SelectedItem is ComboBoxItem selected && selected.Tag is string model)
-        {
-            var config = model + ".json";
-            if (File.Exists(model) && File.Exists(config)) return (model, config);
-        }
-        throw new FileNotFoundException("Выбранный голос Piper не найден или отсутствует JSON-конфиг. Установите голос через менеджер компонентов.");
+        if (PiperVoiceBox.SelectedItem is ComboBoxItem { Tag: Voice voice } && File.Exists(voice.Model) &&
+            (voice.Engine != "piper" || File.Exists(voice.Model + ".json")))
+            return voice;
+        throw new FileNotFoundException("Выбранный голос не найден. Установите голос через менеджер компонентов.");
     }
 
     private string FindTool(params string[] names)
@@ -336,6 +363,7 @@ public partial class MainWindow : Window
             : "Не найден Piper C++ (piper_exe.exe)");
         foreach(var n in new[]{"ggml-base.bin","ggml-small.bin","ggml-medium.bin","ggml-large-v3.bin"}) Log(File.Exists(Path.Combine(root,"Models","Whisper",n))?"Найдена модель Whisper "+n:"Нет модели Whisper "+n);
         var piperModelDir = Path.Combine(root,"Models","Piper");
+        foreach (var language in SourceLanguage.All) { var t = language.Translator(root, RunPythonAsync); Log((t.RequiredFiles.All(File.Exists) ? "Найден перевод: " : "Не установлен перевод: ") + t.Name); }
         var installedVoices = Directory.Exists(piperModelDir) ? Directory.GetFiles(piperModelDir,"ru_RU-*-medium*.onnx",SearchOption.AllDirectories).Count(f => File.Exists(f+".json")) : 0;
         Log(installedVoices > 0 ? $"Найдено голосов Piper: {installedVoices}" : "Не найдено русских голосов Piper");
         if (!string.IsNullOrWhiteSpace(selectedWhisperModel)) Log("Выбранный файл Whisper: " + selectedWhisperModel);
@@ -349,7 +377,16 @@ public partial class MainWindow : Window
         if(busy)return; busy=true; StartButton.IsEnabled=false; InfoButton.IsEnabled=false; ReleaseBrowserButton.IsEnabled=false;
         try
         {
-            var url=GetUrl(); var model=ResolveWhisperModel(); var temp=Path.Combine(root,"Temp"); Directory.CreateDirectory(temp); Directory.CreateDirectory(outputDir);
+            var url=GetUrl();
+            var language = (SourceLanguage)SourceLangBox.SelectedItem;
+            // Всё нужное проверяется до долгой загрузки видео.
+            var recognizer = CreateRecognizer(language);
+            var translator = language.Translator(root, RunPythonAsync);
+            if (recognizer.RequiredFiles.Concat(translator.RequiredFiles).FirstOrDefault(p => !File.Exists(p)) is { } missing)
+                throw new FileNotFoundException("Не все компоненты установлены. Откройте «Модели и компоненты…»: нужны движок "
+                    + recognizer.Name + " и перевод " + translator.Name + "." + Environment.NewLine + "Не найден файл: " + missing);
+            var voice = ResolveVoice();
+            var temp=Path.Combine(root,"Temp"); Directory.CreateDirectory(temp); Directory.CreateDirectory(outputDir);
             SetProgress(2,"Получение исходного видео…"); Log("Запускаю yt-dlp с EJS/Deno и выбранным браузером cookies.");
             var dl=await RunAsync(FindTool("yt-dlp.exe"),YtArgs(url,false),ln=>{var m=DlProgress.Match(ln); if(m.Success&&double.TryParse(m.Groups["p"].Value,CultureInfo.InvariantCulture,out var p))SetProgress(2+p*.28,"Загрузка: "+ln, m.Groups["eta"].Value); Log(ln);});
             if (dl.Code != 0 &&
@@ -379,91 +416,41 @@ public partial class MainWindow : Window
             var media=Directory.GetFiles(temp).Where(f=>new[]{".mkv",".mp4",".webm",".m4a",".mp3",".opus",".aac",".wav"}.Contains(Path.GetExtension(f).ToLowerInvariant())).OrderByDescending(File.GetLastWriteTimeUtc).FirstOrDefault()??throw new FileNotFoundException("Не найден загруженный файл в Temp.");
             var stem=Path.GetFileNameWithoutExtension(media); var wav=Path.Combine(temp,"source_16k.wav");
             SetProgress(32,"Извлечение аудио…"); await MustRun(FindTool("ffmpeg.exe"),new[]{"-y","-i",media,"-vn","-ac","1","-ar","16000","-c:a","pcm_s16le",wav});
-            var jsonBase=Path.Combine(temp,"asr"); SetProgress(38,"Распознавание речи (Whisper)…");
-            var whisperExe = FindTool("whisper-cli.exe");
-            var whisperArgs = new List<string>
-            {
-                "-m", model, "-f", wav, "-oj", "-of", jsonBase, "-l", "en",
-                "-t", Math.Max(2, Environment.ProcessorCount - 1).ToString()
-            };
-            var cpuOnly = WhisperBackendBox.SelectedIndex == 1;
-            if (cpuOnly)
-            {
-                whisperArgs.Add("-ng");
-                await MustRun(whisperExe, whisperArgs);
-            }
-            else
-            {
-                Log("Whisper: пробую Vulkan/GPU; при ошибке будет автоматический переход на CPU.");
-                var gpuRun = await RunAsync(whisperExe, whisperArgs, Log);
-                if (gpuRun.Code != 0)
-                {
-                    Log("Whisper GPU завершился с ошибкой. Повторяю распознавание на CPU.");
-                    whisperArgs.Add("-ng");
-                    await MustRun(whisperExe, whisperArgs);
-                }
-            }
-            var asr=JsonDocument.Parse(await File.ReadAllTextAsync(jsonBase+".json")); var segs=ReadSegments(asr.RootElement); if(segs.Count==0)throw new Exception("Whisper не вернул сегменты распознавания.");
+            SetProgress(38, $"Распознавание речи ({recognizer.Name})…");
+            var segs = await recognizer.RecognizeAsync(wav);
+            if (segs.Count == 0) throw new Exception(recognizer.Name + " не вернул сегменты распознавания.");
 var translated = new List<(double Start, double End, string Text)>();
 
-var bergamotConfig = Path.Combine(
-    root, "Models", "Bergamot", "en-ru", "config.yml");
+SetProgress(55, $"Перевод на русский ({translator.Name})…");
+var translatedTexts = await translator.TranslateAsync(segs.Select(s => s.Text).ToList());
 
-if (!File.Exists(bergamotConfig))
-    throw new FileNotFoundException(
-        "Не найдена конфигурация Bergamot EN-RU: " + bergamotConfig);
-
-SetProgress(55, "Перевод на русский (Bergamot)…");
-
-using (var translator = new BlockingService(bergamotConfig))
+for (int i = 0; i < segs.Count; i++)
 {
-    var sourceTexts = segs.Select(s => s.Text).ToArray();
-
-    var translatedTexts = await Task.Run(
-        () => translator.Translate(sourceTexts));
-
-    for (int i = 0; i < segs.Count; i++)
-    {
-        var tr = translatedTexts.ElementAt(i)?.Trim();
-
-        if (!string.IsNullOrWhiteSpace(tr))
-            translated.Add((
-                segs[i].Start,
-                segs[i].End,
-                tr
-            ));
-
-        if (i % 10 == 0 || i == segs.Count - 1)
-            SetProgress(
-                55 + 10.0 * (i + 1) / segs.Count,
-                $"Перевод Bergamot: {i + 1}/{segs.Count}…"
-            );
-    }
+    var tr = translatedTexts[i]?.Trim();
+    if (!string.IsNullOrWhiteSpace(tr))
+        translated.Add((segs[i].Start, segs[i].End, tr));
 }
 
 if (translated.Count == 0)
-    throw new Exception("Bergamot не вернул переведённый текст.");
+    throw new Exception("Переводчик не вернул переведённый текст.");
             if(translated.Count==0)throw new Exception("Переводчик не вернул текст.");
-            var selectedVoice = ResolvePiperVoice();
-            var voice = selectedVoice.Model;
-            var voiceConfig = selectedVoice.Config;
-            Log("Для синтеза выбран голос: " + Path.GetFileName(voice));
-
-            var piperExe=FindPiper();
-            var pieces=new List<string>();
-            SetProgress(65,"Генерация русской озвучки (Piper C++ 1.9.2)…");
-            for(int i=0;i<translated.Count;i++)
+            Log("Для синтеза выбран голос: " + voice.Id);
+            var pieces = Enumerable.Range(0, translated.Count).Select(i => Path.Combine(temp, $"tts_{i:D5}.wav")).ToList();
+            if (voice.Engine == "silero")
+                await RunSileroAsync(voice, translated.Select(t => t.Text).ToList(), pieces);
+            else
             {
-                var t=translated[i];
-                var part=Path.Combine(temp,$"tts_{i:D5}.wav");
-                var piperResult=await RunPiperAsync(piperExe,voice,voiceConfig,part,t.Text);
-                if(piperResult.Code!=0)
-                    throw new Exception("Piper C++ завершился с кодом "+piperResult.Code+Environment.NewLine+piperResult.Text);
-                if(!File.Exists(part)||new FileInfo(part).Length==0)
-                    throw new Exception("Piper не создал WAV-файл: "+part+Environment.NewLine+piperResult.Text);
-
-                pieces.Add(part);
-                SetProgress(65+20.0*(i+1)/translated.Count,$"Синтез речи: {i+1}/{translated.Count}…");
+                var piperExe = FindPiper();
+                SetProgress(65, "Генерация русской озвучки (Piper C++ 1.9.2)…");
+                for (int i = 0; i < translated.Count; i++)
+                {
+                    var piperResult = await RunPiperAsync(piperExe, voice.Model, voice.Model + ".json", pieces[i], translated[i].Text);
+                    if (piperResult.Code != 0)
+                        throw new Exception("Piper C++ завершился с кодом " + piperResult.Code + Environment.NewLine + piperResult.Text);
+                    if (!File.Exists(pieces[i]) || new FileInfo(pieces[i]).Length == 0)
+                        throw new Exception("Piper не создал WAV-файл: " + pieces[i] + Environment.NewLine + piperResult.Text);
+                    SetProgress(65 + 20.0 * (i + 1) / translated.Count, $"Синтез речи: {i + 1}/{translated.Count}…");
+                }
             }
             // Place each utterance at its original start time, then mix overlapping clips.
             var voiceTrack=Path.Combine(temp,"voice_ru.wav"); await BuildTimedVoice(pieces,translated,voiceTrack,FindTool("ffmpeg.exe"));
@@ -510,6 +497,26 @@ if (translated.Count == 0)
         catch(Exception ex){Log("ОШИБКА: "+ex.Message);SetProgress(0,"Ошибка обработки");MessageBox.Show(ex.Message,"YouTolmach",MessageBoxButton.OK,MessageBoxImage.Error);}
         finally{busy=false;StartButton.IsEnabled=true;InfoButton.IsEnabled=true;ReleaseBrowserButton.IsEnabled=true;}
     }
+    private Task RunPythonAsync(string script, params string[] args) =>
+        // -X utf8: пути и сообщения с кириллицей не зависят от кодовой страницы Windows.
+        MustRun(Path.Combine(root, "Tools", "Python", "python.exe"),
+            new[] { "-X", "utf8", Path.Combine(root, "Scripts", script) }.Concat(args));
+
+    private async Task RunSileroAsync(Voice voice, List<string> texts, List<string> pieces)
+    {
+        var job = Path.Combine(TempDirectory, "silero_job.json");
+        await File.WriteAllTextAsync(job, JsonSerializer.Serialize(new
+        {
+            model = voice.Model, sha256 = voice.Sha256, speaker = voice.Speaker, accent = voice.Accent,
+            items = texts.Select((text, i) => new { text, @out = pieces[i] })
+        }));
+        SetProgress(65, "Генерация русской озвучки (Silero)…");
+        await RunPythonAsync("silero_tts.py", "speak", job);
+        if (pieces.FirstOrDefault(p => !File.Exists(p)) is { } lost)
+            throw new Exception("Silero не создал WAV-файл: " + lost);
+        SetProgress(85, "Синтез речи завершён");
+    }
+
     private async Task<(int Code,string Text)> RunPiperAsync(
         string exe, string model, string config, string outputWav, string text)
     {
@@ -722,10 +729,10 @@ if (translated.Count == 0)
         catch { }
     }
 
-    private const string UpdateManifestUrl = "https://raw.githubusercontent.com/slonlite/one/main/2/YouTolmach_Developer_Kit/Bootstrapper/manifest.update.json";
-    private const string UpdateManifestSignatureUrl = "https://raw.githubusercontent.com/slonlite/one/main/2/YouTolmach_Developer_Kit/Bootstrapper/manifest.update.json.sig";
+    private const string UpdateManifestUrl = "https://github.com/slonlite/one/releases/latest/download/manifest.update.json";
+    private const string UpdateManifestSignatureUrl = "https://github.com/slonlite/one/releases/latest/download/manifest.update.json.sig";
     private const string UpdateManifestPublicKeyXml = "<RSAKeyValue><Modulus>oat2lvRQlL3LGuCKu6J7tCekz3D9PX6U9gsNweKUDTYgW0vHo70o+mBEZ7X59R/tCLsJEi4ReqeBCQSPNX9dl+hdQFuRBYsmMm7+j8wY5OkfZqzYpzPPlGOnMv7mSx8bcPT9Z9oa5WuVcbDokWVAkIOADbhpQ+MQZHyqHagx33MMX7kzX/VYQ9pZs6JpmJuz3HMs1Y6ZJhSIGwKltYLNByCej+FoYaIxHUl625v93Jxa+ugGjcYBF4Z3Wk1PnZF4VqB0a9ML27P6W+TZ5d90tfcqVMQGhoNIYHLTg0j+dtRmxA85Q1DnPWRn0xe0jNiAMwiNTnt1VyBbhryFfnRjsEdqCZt4Q0A00T+IF6RldXQdwbYCF1pp7U7/2kX2pw2CswTG3ESrOgJL1IqYuztJlTzCM4Zza4pMzMyZ+pkHY09mgDzth4JCA4VFI7V+zDCfO0BoYiJ7r+QXoPrUnVsJS4Nr5RNp81GicdnebXa67MpZiRBZac+C2zWcjCMKSZzp</Modulus><Exponent>AQAB</Exponent></RSAKeyValue>";
-    private const string CurrentAppVersion = "0.5.1";
+    private const string CurrentAppVersion = "0.6.0";
 
     private async void CheckUpdatesButton_Click(object sender, RoutedEventArgs e)
     {
@@ -738,7 +745,7 @@ if (translated.Count == 0)
         try
         {
             using var client = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromSeconds(30) };
-            client.DefaultRequestHeaders.UserAgent.ParseAdd("YouTolmach-Updater/0.5.1");
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("YouTolmach-Updater/0.6.0");
             var manifestBytes = await client.GetByteArrayAsync(UpdateManifestUrl);
             var signatureText = (await client.GetStringAsync(UpdateManifestSignatureUrl)).Trim();
             byte[] signatureBytes;
@@ -769,10 +776,10 @@ if (translated.Count == 0)
                 Log($"Доступна новая версия YouTolmach {remoteVersion} (установлена {currentVersion}).");
                 var answer = MessageBox.Show(this,
                     $"Доступна версия YouTolmach {remoteVersion}.\nУстановлена версия {currentVersion}.\n\n" +
-                    "Откройте страницу релиза, чтобы ознакомиться с обновлением.",
+                    "Установить сейчас? Программа закроется на время обновления.",
                     "Доступно обновление", MessageBoxButton.OKCancel, MessageBoxImage.Information);
                 if (answer == MessageBoxResult.OK)
-                    Process.Start(new ProcessStartInfo("https://github.com/slonlite/one/releases") { UseShellExecute = true });
+                    StartUpdate();
             }
             else
             {
@@ -796,11 +803,26 @@ if (translated.Count == 0)
         }
     }
 
+    private void StartUpdate()
+    {
+        var launcher = Path.Combine(root, "Updater", "UPDATE_LAUNCHER.ps1");
+        if (!File.Exists(launcher)) throw new FileNotFoundException("Не найден файл обновления: " + launcher);
+        var psi = new ProcessStartInfo("powershell.exe") { UseShellExecute = false };
+        foreach (var a in new[]
+        {
+            "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", launcher,
+            "-ParentPid", Environment.ProcessId.ToString(), "-InstallDirectory", root.TrimEnd('\\'),
+            "-ManifestUrl", UpdateManifestUrl, "-ManifestSignatureUrl", UpdateManifestSignatureUrl
+        }) psi.ArgumentList.Add(a);
+        Process.Start(psi);
+        Close();
+    }
+
     private void ModelsButton_Click(object s, RoutedEventArgs e)
     {
         var w = new ModelManagerWindow(root) { Owner = this };
         w.ShowDialog();
-        PopulatePiperVoiceBox();
+        PopulateVoiceBox();
     }
 
     private void PasteButton_Click(object s,RoutedEventArgs e){if(Clipboard.ContainsText())UrlBox.Text=Clipboard.GetText();}

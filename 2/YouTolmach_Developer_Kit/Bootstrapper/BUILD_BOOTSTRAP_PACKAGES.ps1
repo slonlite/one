@@ -1,4 +1,4 @@
-param(
+﻿param(
     [Parameter(Mandatory = $true)]
     [string]$PortableRoot,
     [string]$OutputDirectory = ".\BootstrapArtifacts"
@@ -26,6 +26,12 @@ $groups = [ordered]@{
 }
 $groups["whisper-engine"] += Get-ChildItem -LiteralPath (Join-Path $root "Tools") -File -Filter "*.dll" |
     ForEach-Object { "Tools/" + $_.Name }
+foreach ($folder in @("Scripts","Updater","LICENSES","Tools/TinyASR","Tools/whisper-cpu")) {
+    $dir = Join-Path $root $folder
+    if (-not (Test-Path -LiteralPath $dir)) { throw "Required folder missing: $folder" }
+    $groups["app-core"] += Get-ChildItem -LiteralPath $dir -File -Recurse |
+        ForEach-Object { $_.FullName.Substring($root.Length).TrimStart('\','/').Replace('\','/') }
+}
 $piperDir = Join-Path $root "Tools/PiperCpp"
 if (Test-Path -LiteralPath $piperDir) {
     $groups["piper-engine"] += Get-ChildItem -LiteralPath $piperDir -File -Recurse |
